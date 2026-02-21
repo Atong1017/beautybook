@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}LIFF 管理 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot
+                                管理</a></li>
+                        <li class="breadcrumb-item active">LIFF 管理</li>
+                    </ol>
+                </nav>
+                <h2 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-mobile-alt text-primary me-2"></i>LIFF 應用程式管理
+                </h2>
+                <p class="text-muted mt-2">設定與獲取 LINE Front-end Framework (LIFF) 所需的參數與連結。</p>
+            </div>
+
+            <!-- LIFF 資訊提示 -->
+            <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 p-4">
+                <div class="d-flex">
+                    <div class="me-3">
+                        <i class="fas fa-info-circle fs-3"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-1">LIFF App ID 資訊</h5>
+                        <p class="mb-2">LIFF App ID 目前已整合至「基礎設置」中統一管理。如需修改，請前往基礎設置頁面。</p>
+                        {% if config.liff_app_id %}
+                        <div class="d-flex align-items-center bg-white bg-opacity-50 p-2 rounded border">
+                            <span class="fw-bold me-2">目前 ID:</span>
+                            <code class="text-dark">{{ config.liff_app_id }}</code>
+                        </div>
+                        {% else %}
+                        <div class="text-danger fw-bold small"><i class="fas fa-exclamation-triangle me-1"></i>尚未設定 LIFF
+                            ID，下方連結將無法正常運作。</div>
+                        {% endif %}
+                        <a href="{% url 'line_bot_config' company_code company.branches.first.code %}"
+                            class="btn btn-sm btn-outline-primary rounded-pill mt-3 px-3">
+                            <i class="fas fa-cog me-1"></i>前往基礎設置
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIFF 連結清單 -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold mb-0">LIFF 連結與 Endpoint URL</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4" style="width: 250px;">項目名稱</th>
+                                    <th>URL / 資訊</th>
+                                    <th class="text-end pe-4">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-light">
+                                    <td colspan="3" class="ps-4 fw-bold small">正式 LIFF 連結 (需填寫 ID 後使用)</td>
+                                </tr>
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="fw-bold">🏠 LIFF 主連結</span>
+                                    </td>
+                                    <td>
+                                        <code class="text-success">{{ config.get_liff_url }}</code>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                            onclick="copyText('{{ config.get_liff_url }}')">
+                                            <i class="fas fa-copy me-1"></i>複製
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="fw-bold">📅 預約網址</span>
+                                    </td>
+                                    <td>
+                                        <code class="text-success">{{ config.booking_url }}</code>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                            onclick="copyText('{{ config.booking_url }}')">
+                                            <i class="fas fa-copy me-1"></i>複製
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="fw-bold">👤 會員中心</span>
+                                    </td>
+                                    <td>
+                                        <code class="text-success">{{ config.member_url }}</code>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                            onclick="copyText('{{ config.member_url }}')">
+                                            <i class="fas fa-copy me-1"></i>複製
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="fw-bold">📝 個人資料</span>
+                                    </td>
+                                    <td>
+                                        <code class="text-success">{{ config.profile_url }}</code>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                                            onclick="copyText('{{ config.profile_url }}')">
+                                            <i class="fas fa-copy me-1"></i>複製
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-light p-4 small text-muted">
+                    <h6 class="fw-bold text-dark"><i class="fas fa-lightbulb me-2 text-warning"></i>設定小撇步</h6>
+                    <ol class="mb-0 mt-2 ps-3">
+                        <li>在 LINE Developers Console 創建 LIFF 時，請選擇 <strong>Full size</strong>。</li>
+                        <li><strong>Scopes</strong> 務必勾選 <code>openid</code>, <code>profile</code>。</li>
+                        <li><strong>Bot prompt</strong> 建議選擇 <code>Aggressive</code> 以提升用戶跟隨率。</li>
+                        <li>將 <strong>Endpoint URL</strong> 複製並貼上到 LINE Console 的對應欄位中。</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function copyText(text) {
+        navigator.clipboard.writeText(text).then(function () {
+            alert('已複製到剪貼簿');
+        });
+    }
+</script>
+{% endblock %}

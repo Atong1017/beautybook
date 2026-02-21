@@ -1,0 +1,161 @@
+{% extends 'line/liff/base.html' %}
+{% load static %}
+
+{% block title %}預約服務{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-calendar-plus"></i> 預約服務</h2>
+
+        <!-- 分店選擇 -->
+        <div class="branch-selector" id="branch-section">
+            <h5><i class="fas fa-map-marker-alt"></i> 選擇分店</h5>
+            {% if branches|length > 1 %}
+            <div class="mb-3">
+                <select class="form-select" id="branch-select">
+                    <option value="">請選擇分店</option>
+                    {% for branch in branches %}
+                    <option value="{{ branch.id }}" data-address="{{ branch.address }}">{{ branch.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="text-muted">
+                    <i class="fas fa-heart text-danger"></i> 系統會記住您的偏好分店
+                </small>
+            </div>
+            <div id="selected-branch-info" class="alert alert-info" style="display: none;">
+                <strong id="branch-name"></strong><br>
+                <small class="text-muted" id="branch-address"></small>
+            </div>
+            {% else %}
+            <!-- 個人工作室：只有一個分店時自動選擇 -->
+            {% for branch in branches %}
+            <div class="alert alert-success">
+                <h6><i class="fas fa-check-circle"></i> {{ branch.name }}</h6>
+                <small class="text-muted">{{ branch.address }}</small>
+                <input type="hidden" id="auto-selected-branch" value="{{ branch.id }}">
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        <!-- 服務人員選擇 -->
+        <div id="staff-section" style="display: none;">
+            <h5><i class="fas fa-user-tie"></i> 選擇服務人員</h5>
+            <div class="mb-3">
+                <select class="form-select" id="staff-select">
+                    <option value="">請選擇服務人員</option>
+                    <!-- 服務人員選項會通過 AJAX 載入 -->
+                </select>
+                <!-- <small class="text-muted">
+                    <i class="fas fa-star text-warning"></i> 已服務過的人員會優先顯示
+                </small> -->
+            </div>
+            <div id="selected-staff-info" class="alert alert-info" style="display: none;">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-user-circle fa-2x text-primary me-3"></i>
+                    <div>
+                        <strong id="staff-name"></strong>
+                        <span id="staff-badge"></span><br>
+                        <!-- <small class="text-muted">
+                            <i class="fas fa-star text-warning"></i> <span id="staff-rating"></span> | 
+                            <span id="staff-experience"></span> 年經驗
+                        </small> -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 日期時間選擇 -->
+        <div id="datetime-section" style="display: none;">
+            <h5><i class="fas fa-clock"></i> 選擇日期時間</h5>
+
+            <!-- 預約日期 (近一個月) -->
+            <div class="mb-4">
+                <h6><i class="fas fa-calendar-alt"></i> 預約日期 (近一個月)</h6>
+                <div class="row" id="date-picker">
+                    <!-- 日期按鈕會通過 JavaScript 生成 -->
+                </div>
+            </div>
+
+            <!-- 可預約時間 -->
+            <div id="time-slots-section" style="display: none;">
+                <h6><i class="fas fa-clock"></i> 可預約時間</h6>
+                <div class="row" id="time-slots">
+                    <!-- 時間槽會通過 JavaScript 載入 -->
+                </div>
+                <div id="time-loading" class="text-center py-3" style="display: none;">
+                    <div class="spinner-border spinner-border-sm" role="status"></div>
+                    <span class="ms-2">載入可預約時間...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 服務項目選擇 -->
+        <div id="services-section" style="display: none;">
+            <h5><i class="fas fa-spa"></i> 選擇服務項目</h5>
+            <div class="mb-2">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i> 請選擇您要預約的服務項目
+                </small>
+            </div>
+            <div id="services-list">
+                {% for service in services %}
+                <div class="service-card border rounded p-3 mb-2" data-service="{{ service.id }}"
+                    data-duration="{{ service.duration_min }}" data-price="{{ service.price }}"
+                    style="cursor: pointer;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ service.name }}</h6>
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> {{ service.duration_min }} 分鐘
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <strong class="text-primary">${{ service.price }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 確認預約 -->
+        <div id="confirm-section" style="display: none;">
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5><i class="fas fa-check-circle"></i> 確認預約資訊</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>分店：</strong><span id="confirm-branch"></span></p>
+                            <p><strong>服務：</strong><span id="confirm-service"></span></p>
+                            <p><strong>服務人員：</strong><span id="confirm-staff"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>日期：</strong><span id="confirm-date"></span></p>
+                            <p><strong>時間：</strong><span id="confirm-time"></span></p>
+                            <p><strong>預估時長：</strong><span id="confirm-duration"></span></p>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <p class="h4 text-primary">總費用：<span id="confirm-price"></span></p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-primary w-100" id="submit-booking">
+                        <i class="fas fa-check"></i> 確認預約
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- 引用重新設計的預約功能 -->
+{% load static %}
+<script src="{% static 'js/booking_redesigned.js' %}"></script>
+{% endblock %}

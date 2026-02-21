@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+
+{% block title %}預約服務 - BeautyBook{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-plus"></i> 預約服務</h2>
+    <div class="text-muted">
+        <i class="fas fa-building"></i> {{ branch_name }}
+    </div>
+</div>
+
+<!-- 預約步驟 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="step-indicator active" id="step1">
+                            <i class="fas fa-concierge-bell fa-2x mb-2"></i>
+                            <h6>選擇服務</h6>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="step-indicator" id="step2">
+                            <i class="fas fa-calendar fa-2x mb-2"></i>
+                            <h6>選擇日期</h6>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="step-indicator" id="step3">
+                            <i class="fas fa-clock fa-2x mb-2"></i>
+                            <h6>選擇時間</h6>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="step-indicator" id="step4">
+                            <i class="fas fa-check fa-2x mb-2"></i>
+                            <h6>確認預約</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 步驟1: 選擇服務 -->
+<div class="row" id="service-selection">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-concierge-bell"></i> 選擇服務項目</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for service in services %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card service-card h-100" onclick="selectService({{ service.id }}, '{{ service.name }}', {{ service.duration_min }}, {{ service.price }})">
+                            <div class="card-body text-center">
+                                <i class="fas fa-spa fa-3x text-primary mb-3"></i>
+                                <h5>{{ service.name }}</h5>
+                                <p class="text-muted">{{ service.duration_min }} 分鐘</p>
+                                <h4 class="text-primary">NT$ {{ service.price }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 步驟2: 選擇日期 -->
+<div class="row" id="date-selection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar"></i> 選擇日期</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="calendar"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>已選擇的服務</h6>
+                                <div id="selected-service-info"></div>
+                                <hr>
+                                <button class="btn btn-outline-secondary w-100" onclick="goBackToServices()">
+                                    <i class="fas fa-arrow-left"></i> 重新選擇服務
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 步驟3: 選擇時間 -->
+<div class="row" id="time-selection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-clock"></i> 選擇時間</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="time-slots"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>預約詳情</h6>
+                                <div id="appointment-summary"></div>
+                                <hr>
+                                <button class="btn btn-outline-secondary w-100" onclick="goBackToDate()">
+                                    <i class="fas fa-arrow-left"></i> 重新選擇日期
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 步驟4: 確認預約 -->
+<div class="row" id="confirmation" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-check"></i> 確認預約</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <form id="appointment-form">
+                            {% csrf_token %}
+                            <input type="hidden" id="selected-service-id" name="service_id">
+                            <input type="hidden" id="selected-date" name="date">
+                            <input type="hidden" id="selected-time" name="time">
+                            
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">備註 (選填)</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="請輸入任何特殊需求或備註..."></textarea>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="terms" required>
+                                    <label class="form-check-label" for="terms">
+                                        我同意 <a href="#" class="text-decoration-none">服務條款</a> 和 <a href="#" class="text-decoration-none">隱私政策</a>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-outline-secondary me-md-2" onclick="goBackToTime()">
+                                    <i class="fas fa-arrow-left"></i> 上一步
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check"></i> 確認預約
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>預約摘要</h6>
+                                <div id="final-summary"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedService = null;
+let selectedDate = null;
+let selectedTime = null;
+
+// 選擇服務
+function selectService(id, name, duration, price) {
+    selectedService = { id, name, duration, price };
+    
+    // 更新UI
+    document.querySelectorAll('.service-card').forEach(card => {
+        card.classList.remove('border-primary');
+    });
+    event.currentTarget.classList.add('border-primary');
+    
+    // 顯示已選擇的服務
+    document.getElementById('selected-service-info').innerHTML = `
+        <strong>${name}</strong><br>
+        <small class="text-muted">${duration} 分鐘</small><br>
+        <span class="text-primary fw-bold">NT$ ${price}</span>
+    `;
+    
+    // 進入下一步
+    showStep(2);
+}
+
+// 選擇日期
+function selectDate(date) {
+    selectedDate = date;
+    document.getElementById('selected-date').value = date;
+    
+    // 更新預約摘要
+    updateAppointmentSummary();
+    
+    // 載入可用時間
+    loadTimeSlots(date);
+    
+    // 進入下一步
+    showStep(3);
+}
+
+// 選擇時間
+function selectTime(time) {
+    selectedTime = time;
+    document.getElementById('selected-time').value = time;
+    
+    // 更新預約摘要
+    updateAppointmentSummary();
+    
+    // 進入下一步
+    showStep(4);
+}
+
+// 顯示步驟
+function showStep(step) {
+    // 隱藏所有步驟
+    document.getElementById('service-selection').style.display = 'none';
+    document.getElementById('date-selection').style.display = 'none';
+    document.getElementById('time-selection').style.display = 'none';
+    document.getElementById('confirmation').style.display = 'none';
+    
+    // 重置步驟指示器
+    document.querySelectorAll('.step-indicator').forEach(indicator => {
+        indicator.classList.remove('active');
+    });
+    
+    // 顯示當前步驟
+    if (step === 1) {
+        document.getElementById('service-selection').style.display = 'block';
+    } else if (step === 2) {
+        document.getElementById('date-selection').style.display = 'block';
+        document.getElementById('step2').classList.add('active');
+    } else if (step === 3) {
+        document.getElementById('time-selection').style.display = 'block';
+        document.getElementById('step3').classList.add('active');
+    } else if (step === 4) {
+        document.getElementById('confirmation').style.display = 'block';
+        document.getElementById('step4').classList.add('active');
+    }
+}
+
+// 返回上一步
+function goBackToServices() {
+    showStep(1);
+}
+
+function goBackToDate() {
+    showStep(2);
+}
+
+function goBackToTime() {
+    showStep(3);
+}
+
+// 更新預約摘要
+function updateAppointmentSummary() {
+    let summary = '';
+    if (selectedService) {
+        summary += `<strong>服務:</strong> ${selectedService.name}<br>`;
+        summary += `<strong>時長:</strong> ${selectedService.duration} 分鐘<br>`;
+        summary += `<strong>價格:</strong> NT$ ${selectedService.price}<br>`;
+    }
+    if (selectedDate) {
+        summary += `<strong>日期:</strong> ${selectedDate}<br>`;
+    }
+    if (selectedTime) {
+        summary += `<strong>時間:</strong> ${selectedTime}<br>`;
+    }
+    
+    document.getElementById('appointment-summary').innerHTML = summary;
+    document.getElementById('final-summary').innerHTML = summary;
+}
+
+// 載入可用時間
+function loadTimeSlots(date) {
+    // 這裡應該從後端API載入可用時間
+    const timeSlots = [
+        '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+        '14:00', '14:30', '15:00', '15:30', '16:00', '16:30',
+        '17:00', '17:30', '18:00', '18:30', '19:00', '19:30'
+    ];
+    
+    let html = '<div class="row">';
+    timeSlots.forEach(time => {
+        html += `
+            <div class="col-md-3 mb-2">
+                <button class="btn btn-outline-primary w-100" onclick="selectTime('${time}')">
+                    ${time}
+                </button>
+            </div>
+        `;
+    });
+    html += '</div>';
+    
+    document.getElementById('time-slots').innerHTML = html;
+}
+
+// 提交預約
+document.getElementById('appointment-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // 這裡應該發送預約請求到後端
+    alert('預約成功！我們會盡快與您聯繫確認。');
+    
+    // 重定向到會員首頁
+    window.location.href = "{% url 'member_dashboard' %}";
+});
+
+// 初始化日曆
+document.addEventListener('DOMContentLoaded', function() {
+    // 這裡可以初始化日曆組件
+    // 為了簡化，我們使用簡單的日期選擇
+    const today = new Date();
+    const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    
+    let calendarHtml = '<div class="row">';
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(today.getTime() + i * 24 * 60 * 60 * 1000);
+        const dateStr = date.toISOString().split('T')[0];
+        const displayDate = date.toLocaleDateString('zh-TW', { month: 'short', day: 'numeric' });
+        
+        calendarHtml += `
+            <div class="col-md-3 mb-2">
+                <button class="btn btn-outline-primary w-100" onclick="selectDate('${dateStr}')">
+                    ${displayDate}
+                </button>
+            </div>
+        `;
+    }
+    calendarHtml += '</div>';
+    
+    document.getElementById('calendar').innerHTML = calendarHtml;
+});
+</script>
+
+<style>
+.step-indicator {
+    opacity: 0.5;
+    transition: opacity 0.3s;
+}
+
+.step-indicator.active {
+    opacity: 1;
+}
+
+.service-card {
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.service-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+}
+
+.service-card.border-primary {
+    border: 2px solid #0d6efd !important;
+}
+</style>
+{% endblock %}

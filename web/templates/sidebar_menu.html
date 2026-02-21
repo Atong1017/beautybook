@@ -1,0 +1,75 @@
+{# 1. 首頁 #}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-dashboard/">
+    <i class="fas fa-tachometer-alt"></i> 首頁
+</a>
+
+{# 2. 預約：公司管理員以上隱藏 (分店與一般員工可見) #}
+{% if user.is_superuser or user.staff.role != 'company_owner' and user.staff.role != 'company_admin' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-customers/">
+    <i class="fas fa-calendar-check"></i> 預約
+</a>
+{% endif %}
+
+{# 3. 庫存：授權可見 #}
+{% if user.staff.can_use_inventory %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-inventory/">
+    <i class="fas fa-boxes"></i> 庫存
+    {% if pending_transfer_count %}
+    <span class="badge rounded-pill bg-warning text-dark">{{ pending_transfer_count }}</span>
+    {% endif %}
+</a>
+{% endif %}
+
+{# 4. 服務：非一般員工 #}
+{% if user.is_superuser or user.staff.role != 'staff' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-services/">
+    <i class="fas fa-concierge-bell"></i> 服務
+</a>
+{% endif %}
+
+{# 5. 房間：分店管理員或超級管理員 #}
+{% if user.is_superuser or user.staff.role == 'branch_admin' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-rooms/">
+    <i class="fas fa-door-open"></i> 房間
+</a>
+{% endif %}
+
+{# 6. 會員 #}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin-customers/">
+    <i class="fas fa-users"></i> 會員
+</a>
+
+{# 7. 員工：非一般員工 #}
+{% if user.is_superuser or user.staff.role != 'staff' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin/staffs/">
+    <i class="fas fa-id-card"></i> 員工
+</a>
+{% endif %}
+
+{# 8. 分店管理：公司負責人或公司管理員 #}
+{% if user.is_superuser or user.staff.role == 'company_owner' or user.staff.role == 'company_admin' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin/branches/">
+    <i class="fas fa-store"></i> 分店管理
+</a>
+{% endif %}
+
+{# 9. 付款方式：非一般員工 #}
+{% if user.is_superuser or user.staff.role != 'staff' %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin/payment-methods/">
+    <i class="fas fa-credit-card"></i> 付款方式
+</a>
+{% endif %}
+
+{# 10. LINE Bot：授權可見 #}
+{% if user.staff.can_use_line_bot %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin/line-bot/">
+    <i class="fas fa-robot"></i> LINE Bot管理
+</a>
+{% endif %}
+
+{# 11. 查詢記錄：授權可見 #}
+{% if user.staff.can_use_access_logs %}
+<a class="nav-link mb-2" href="{{ c_prefix }}/admin/access-logs/">
+    <i class="fas fa-file-alt"></i> 查詢記錄
+</a>
+{% endif %}

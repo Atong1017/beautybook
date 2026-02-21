@@ -1,0 +1,250 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: zh_Hant\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# Django權限翻譯
+msgid "Can add"
+msgstr "可以新增"
+
+msgid "Can change"
+msgstr "可以修改"
+
+msgid "Can delete"
+msgstr "可以刪除"
+
+msgid "Can view"
+msgstr "可以查看"
+
+# Django內建權限翻譯
+msgid "Can add log entry"
+msgstr "可以新增紀錄項目"
+
+msgid "Can change log entry"
+msgstr "可以修改紀錄項目"
+
+msgid "Can delete log entry"
+msgstr "可以刪除紀錄項目"
+
+msgid "Can view log entry"
+msgstr "可以查看紀錄項目"
+
+msgid "Can add group"
+msgstr "可以新增群組"
+
+msgid "Can change group"
+msgstr "可以修改群組"
+
+msgid "Can delete group"
+msgstr "可以刪除群組"
+
+msgid "Can view group"
+msgstr "可以查看群組"
+
+msgid "Can add permission"
+msgstr "可以新增權限"
+
+msgid "Can change permission"
+msgstr "可以修改權限"
+
+msgid "Can delete permission"
+msgstr "可以刪除權限"
+
+msgid "Can view permission"
+msgstr "可以查看權限"
+
+msgid "Can add user"
+msgstr "可以新增使用者"
+
+msgid "Can change user"
+msgstr "可以修改使用者"
+
+msgid "Can delete user"
+msgstr "可以刪除使用者"
+
+msgid "Can view user"
+msgstr "可以查看使用者"
+
+msgid "Can add session"
+msgstr "可以新增會話"
+
+msgid "Can change session"
+msgstr "可以修改會話"
+
+msgid "Can delete session"
+msgstr "可以刪除會話"
+
+msgid "Can view session"
+msgstr "可以查看會話"
+
+msgid "Can add content type"
+msgstr "可以新增內容類型"
+
+msgid "Can change content type"
+msgstr "可以修改內容類型"
+
+msgid "Can delete content type"
+msgstr "可以刪除內容類型"
+
+msgid "Can view content type"
+msgstr "可以查看內容類型"
+
+# 模型權限翻譯
+msgid "Can add branch"
+msgstr "可以新增分店"
+
+msgid "Can change branch"
+msgstr "可以修改分店"
+
+msgid "Can delete branch"
+msgstr "可以刪除分店"
+
+msgid "Can view branch"
+msgstr "可以查看分店"
+
+msgid "Can add service"
+msgstr "可以新增服務項目"
+
+msgid "Can change service"
+msgstr "可以修改服務項目"
+
+msgid "Can delete service"
+msgstr "可以刪除服務項目"
+
+msgid "Can view service"
+msgstr "可以查看服務項目"
+
+msgid "Can add room"
+msgstr "可以新增房間"
+
+msgid "Can change room"
+msgstr "可以修改房間"
+
+msgid "Can delete room"
+msgstr "可以刪除房間"
+
+msgid "Can view room"
+msgstr "可以查看房間"
+
+msgid "Can add customer"
+msgstr "可以新增客戶"
+
+msgid "Can change customer"
+msgstr "可以修改客戶"
+
+msgid "Can delete customer"
+msgstr "可以刪除客戶"
+
+msgid "Can view customer"
+msgstr "可以查看客戶"
+
+msgid "Can add staff"
+msgstr "可以新增員工"
+
+msgid "Can change staff"
+msgstr "可以修改員工"
+
+msgid "Can delete staff"
+msgstr "可以刪除員工"
+
+msgid "Can view staff"
+msgstr "可以查看員工"
+
+msgid "Can add inventory item"
+msgstr "可以新增庫存項目"
+
+msgid "Can change inventory item"
+msgstr "可以修改庫存項目"
+
+msgid "Can delete inventory item"
+msgstr "可以刪除庫存項目"
+
+msgid "Can view inventory item"
+msgstr "可以查看庫存項目"
+
+msgid "Can add stock lot"
+msgstr "可以新增庫存批次"
+
+msgid "Can change stock lot"
+msgstr "可以修改庫存批次"
+
+msgid "Can delete stock lot"
+msgstr "可以刪除庫存批次"
+
+msgid "Can view stock lot"
+msgstr "可以查看庫存批次"
+
+msgid "Can add service bill of materials"
+msgstr "可以新增服務用料清單"
+
+msgid "Can change service bill of materials"
+msgstr "可以修改服務用料清單"
+
+msgid "Can delete service bill of materials"
+msgstr "可以刪除服務用料清單"
+
+msgid "Can view service bill of materials"
+msgstr "可以查看服務用料清單"
+
+msgid "Can add appointment"
+msgstr "可以新增預約"
+
+msgid "Can change appointment"
+msgstr "可以修改預約"
+
+msgid "Can delete appointment"
+msgstr "可以刪除預約"
+
+msgid "Can view appointment"
+msgstr "可以查看預約"
+
+msgid "Can add treatment note"
+msgstr "可以新增治療記錄"
+
+msgid "Can change treatment note"
+msgstr "可以修改治療記錄"
+
+msgid "Can delete treatment note"
+msgstr "可以刪除治療記錄"
+
+msgid "Can view treatment note"
+msgstr "可以查看治療記錄"
+
+# 多租戶權限翻譯
+msgid "Can add tenant config"
+msgstr "可以新增租戶配置"
+
+msgid "Can change tenant config"
+msgstr "可以修改租戶配置"
+
+msgid "Can delete tenant config"
+msgstr "可以刪除租戶配置"
+
+msgid "Can view tenant config"
+msgstr "可以查看租戶配置"
+
+msgid "Can add business hours"
+msgstr "可以新增營業時間"
+
+msgid "Can change business hours"
+msgstr "可以修改營業時間"
+
+msgid "Can delete business hours"
+msgstr "可以刪除營業時間"
+
+msgid "Can view business hours"
+msgstr "可以查看營業時間"

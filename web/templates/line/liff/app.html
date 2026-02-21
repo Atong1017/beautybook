@@ -1,0 +1,137 @@
+{% extends 'line/liff/base.html' %}
+
+{% block title %}{{ company.name }} - 預約系統{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- 用戶狀態顯示 -->
+        <div id="userStatus" class="alert alert-info d-none">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-user me-2"></i>
+                    <span id="userName">用戶</span>
+                    <small class="text-muted ms-2">已登入</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mb-4">
+            <h2>歡迎使用 {{ company.name }} 預約系統</h2>
+            <p class="text-muted">請選擇您需要的服務</p>
+        </div>
+        
+        <!-- 主要功能按鈕 -->
+        <div class="row g-3">
+            <div class="col-6">
+                <a href="{% url 'liff_booking' company.code %}" class="btn btn-primary w-100 h-100 d-flex flex-column justify-content-center">
+                    <i class="fas fa-calendar-plus fa-2x mb-2"></i>
+                    <span>預約服務</span>
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="{% url 'liff_appointments' company.code %}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center">
+                    <i class="fas fa-list-alt fa-2x mb-2"></i>
+                    <span>我的預約</span>
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="{% url 'liff_profile' company.code %}" class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center">
+                    <i class="fas fa-user fa-2x mb-2"></i>
+                    <span>會員資料</span>
+                </a>
+            </div>
+            <div class="col-6">
+                <button class="btn btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center" onclick="showPoints()">
+                    <i class="fas fa-gem fa-2x mb-2"></i>
+                    <span>會員積分</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 分店資訊 -->
+        <div class="mt-4">
+            <h5><i class="fas fa-map-marker-alt"></i> 分店資訊</h5>
+            {% for branch in branches %}
+            <div class="card mb-2">
+                <div class="card-body">
+                    <h6 class="card-title">{{ branch.name }}</h6>
+                    <p class="card-text text-muted">{{ branch.address }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 積分模態框 -->
+<div class="modal fade" id="pointsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-gem"></i> 會員積分</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <div class="display-4 text-primary">0</div>
+                    <p class="text-muted">目前積分</p>
+                    <p>積分可在 {{ company.name }} 旗下所有分店使用</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 主頁面專用的用戶狀態處理
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('主頁面載入完成');
+    updateUserStatus();
+});
+
+// 監聽 LIFF 用戶身份認證事件
+document.addEventListener('liffUserAuthenticated', function(event) {
+    console.log('主頁面收到 LIFF 用戶身份認證事件');
+    console.log('用戶 ID:', event.detail.userId);
+    console.log('用戶名稱:', event.detail.displayName);
+    updateUserStatus();
+});
+
+// 監聽 LIFF 初始化完成事件
+document.addEventListener('liffInitComplete', function() {
+    console.log('主頁面收到 LIFF 初始化完成事件');
+    updateUserStatus();
+});
+
+// 更新用戶狀態顯示
+function updateUserStatus() {
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '用戶';
+    
+    const userStatusDiv = document.getElementById('userStatus');
+    const userNameSpan = document.getElementById('userName');
+    
+    if (lineUserId) {
+        // 有用戶 ID，顯示已登入狀態
+        userNameSpan.textContent = userName;
+        userStatusDiv.classList.remove('d-none');
+        console.log('主頁面：用戶已登入', lineUserId);
+    } else {
+        // 沒有用戶 ID，隱藏狀態顯示
+        userStatusDiv.classList.add('d-none');
+        console.log('主頁面：用戶未登入');
+    }
+}
+
+// clearAllData 函數已移除
+
+function showPoints() {
+    // 這裡可以通過 API 取得實際積分
+    const modal = new bootstrap.Modal(document.getElementById('pointsModal'));
+    modal.show();
+}
+</script>
+{% endblock %}

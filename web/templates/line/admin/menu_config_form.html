@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}主選單配置 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot
+                                管理</a></li>
+                        <li class="breadcrumb-item active">主選單配置</li>
+                    </ol>
+                </nav>
+                <h2 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-list text-primary me-2"></i>主選單配置
+                </h2>
+                <p class="text-muted mt-2">設定用戶在 LINE 聊天室中，當還沒有 Rich Menu 時顯示的預設動作按鈕。</p>
+            </div>
+
+            <div class="row">
+                <!-- 預覽區 -->
+                <div class="col-md-4 mb-4">
+                    <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 20px;">
+                        <div class="card-header bg-white border-0 pt-4 pb-0 text-center">
+                            <h6 class="fw-bold text-muted small text-uppercase">介面預覽</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="line-chat-preview rounded-3 overflow-hidden border">
+                                <div class="chat-header bg-dark p-2 text-white text-center">
+                                    <small>{{ company.name }}</small>
+                                </div>
+                                <div class="chat-body bg-light p-3 d-flex flex-column gap-2" style="height: 300px;">
+                                    <div class="chat-bubble bg-white p-2 rounded shadow-sm align-self-start"
+                                        style="max-width: 80%;">
+                                        <small id="preview-title"></small>
+                                    </div>
+                                    <div id="preview-items" class="d-flex flex-wrap gap-1 mt-auto">
+                                        <!-- JS 動態生成 -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 編輯區 -->
+                <div class="col-md-8">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                        <div class="card-body p-4 p-md-5">
+                            <form method="post" id="menu-form">
+                                {% csrf_token %}
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">歡迎訊息 (選單標題)</label>
+                                    {{ form.menu_title }}
+                                    <div class="form-text">可用變數：<code>{company_name}</code></div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">觸發關鍵字</label>
+                                    {{ form.trigger_keywords }}
+                                    <div class="form-text">輸入這些文字時會跳出選單，請以逗號區隔。例如：<code>選單,menu,主選單</code></div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <label class="form-label fw-bold mb-0">選單按鈕項目</label>
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill"
+                                            onclick="addItem()">
+                                            <i class="fas fa-plus me-1"></i>新增按鈕
+                                        </button>
+                                    </div>
+
+                                    <div id="items-container" class="d-flex flex-column gap-3">
+                                        <!-- JS 動態生成項目 -->
+                                    </div>
+
+                                    <!-- 隱藏的資料欄位，與 Django Form 綁定 -->
+                                    <div style="display: none;">
+                                        {{ form.menu_items }}
+                                    </div>
+                                    <input type="hidden" id="menu_items_data_id"
+                                        value="{{ form.menu_items.id_for_label }}">
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="form-check form-switch">
+                                        {{ form.is_active }}
+                                        <label class="form-check-label fw-bold"
+                                            for="{{ form.is_active.id_for_label }}">啟用主選單</label>
+                                    </div>
+                                </div>
+
+                                <hr class="my-4">
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill shadow-sm">
+                                        <i class="fas fa-save me-1"></i>儲存配置
+                                    </button>
+                                    <a href="{% url 'line_bot_dashboard' company_code %}"
+                                        class="btn btn-link link-secondary text-decoration-none">取消</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .line-chat-preview {
+        font-family: sans-serif;
+    }
+
+    .chat-body {
+        background-color: #8cabd9 !important;
+    }
+
+    .chat-bubble {
+        font-size: 0.85rem;
+        border-radius: 15px 15px 15px 3px !important;
+    }
+
+    .item-card {
+        background-color: #f8f9fa;
+        border: 1px dashed #dee2e6;
+    }
+
+    .item-card:hover {
+        border-color: #667eea;
+        background-color: #fff;
+    }
+</style>
+
+<script>
+    let items = {{ menu_items_json| safe }};
+    const container = document.getElementById('items-container');
+    const previewTitle = document.getElementById('preview-title');
+    const previewItems = document.getElementById('preview-items');
+    const titleInput = document.getElementById('{{ form.menu_title.id_for_label }}');
+
+    function renderItems() {
+        container.innerHTML = '';
+        previewItems.innerHTML = '';
+
+        items.forEach((item, index) => {
+            // 渲染編輯卡片
+            const div = document.createElement('div');
+            div.className = 'item-card p-3 rounded-3 position-relative';
+            div.innerHTML = `
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="small text-muted mb-1">按鈕標籤</label>
+                        <input type="text" class="form-control form-control-sm" value="${item.label}" onchange="updateItem(${index}, 'label', this.value)">
+                    </div>
+                    <div class="col-6">
+                        <label class="small text-muted mb-1">觸發訊息/網址</label>
+                        <input type="text" class="form-control form-control-sm" value="${item.text || item.uri || ''}" onchange="updateItem(${index}, 'value', this.value)">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-link text-danger position-absolute top-0 end-0 mt-1 me-1" onclick="removeItem(${index})">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            container.appendChild(div);
+
+            // 渲染預覽按鈕
+            const btn = document.createElement('div');
+            btn.className = 'badge bg-white text-primary border rounded-pill px-2 py-1 small';
+            btn.innerText = item.label;
+            previewItems.appendChild(btn);
+        });
+
+        // 更新隱藏欄位 (使用 Django Form 產生的 ID)
+        const fieldId = document.getElementById('menu_items_data_id').value;
+        const hiddenInput = document.getElementById(fieldId);
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(items);
+        }
+    }
+
+    function updateItem(index, key, value) {
+        if (key === 'label') items[index].label = value;
+        if (key === 'value') {
+            if (value.startsWith('http')) {
+                items[index].uri = value;
+                items[index].action_type = 'uri';
+                delete items[index].text;
+            } else {
+                items[index].text = value;
+                items[index].action_type = 'message';
+                delete items[index].uri;
+            }
+        }
+        renderItems();
+    }
+
+    function addItem() {
+        items.push({ label: '新按鈕', text: '關鍵字', action_type: 'message' });
+        renderItems();
+    }
+
+    function removeItem(index) {
+        items.splice(index, 1);
+        renderItems();
+    }
+
+    titleInput.addEventListener('input', () => {
+        previewTitle.innerText = titleInput.value.replace('{company_name}', '{{ company.name }}');
+    });
+
+    // 初始化
+    previewTitle.innerText = titleInput.value.replace('{company_name}', '{{ company.name }}');
+    renderItems();
+</script>
+{% endblock %}

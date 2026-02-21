@@ -1,0 +1,271 @@
+{% extends 'line/liff/base.html' %}
+{% load static %}
+{% csrf_token %}
+
+{% block title %}預約服務{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- 用戶狀態顯示 -->
+        <div id="userStatus" class="alert alert-info d-none">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-user me-2"></i>
+                    <span id="userName">用戶</span>
+                    <small class="text-muted ms-2">已登入</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 權限旗標 -->
+        <input type="hidden" id="can-sync-google-calendar" value="{{ can_sync_google_calendar|lower }}">
+
+        <h2><i class="fas fa-calendar-plus"></i> 預約服務</h2>
+
+        <!-- 分店選擇 -->
+        {% if branches|length > 1 %}
+        <div class="branch-selector" id="branch-section">
+            <!-- 多分店模式 -->
+            <h5><i class="fas fa-map-marker-alt"></i> 選擇分店</h5>
+            <div class="mb-3">
+                <select class="form-select" id="branch-select">
+                    <option value="">請選擇分店</option>
+                    {% for branch in branches %}
+                    <option value="{{ branch.id }}" data-address="{{ branch.address }}">{{ branch.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="text-muted">
+                    <i class="fas fa-heart text-danger"></i> 系統會記住您的偏好分店
+                </small>
+            </div>
+            <div id="selected-branch-info" class="alert alert-info" style="display: none;">
+                <strong id="branch-name"></strong><br>
+                <small class="text-muted" id="branch-address"></small>
+            </div>
+        </div>
+        {% elif branches|length == 1 %}
+        <!-- 個人工作室：只有一個分店時自動選擇，但隱藏顯示 -->
+        <div id="branch-section" style="display: none;">
+            {% for branch in branches %}
+            <input type="hidden" id="auto-selected-branch" value="{{ branch.id }}">
+            <input type="hidden" id="auto-selected-branch-name" value="{{ branch.name }}">
+            {% endfor %}
+        </div>
+        {% else %}
+        <!-- 沒有分店的情況 -->
+        <div class="alert alert-warning">
+            <h5><i class="fas fa-exclamation-triangle"></i> 暫無可用分店</h5>
+            <p class="mb-0">請聯繫店家設定分店資訊</p>
+        </div>
+        {% endif %}
+
+        <!-- 服務人員選擇 -->
+        <div id="staff-section" style="display: none;">
+            <h5><i class="fas fa-user-tie"></i> 選擇服務人員</h5>
+            <div class="mb-3">
+                <select class="form-select" id="staff-select">
+                    <option value="">請選擇服務人員</option>
+                    <!-- 服務人員選項會通過 AJAX 載入 -->
+                </select>
+                <!-- <small class="text-muted">
+                    <i class="fas fa-star text-warning"></i> 已服務過的人員會優先顯示
+                </small> -->
+            </div>
+            <div id="selected-staff-info" class="alert alert-info" style="display: none;">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-user-circle fa-2x text-primary me-3"></i>
+                    <div>
+                        <strong id="staff-name"></strong>
+                        <span id="staff-badge"></span><br>
+                        <!-- <small class="text-muted">
+                            <i class="fas fa-star text-warning"></i> <span id="staff-rating"></span> | 
+                            <span id="staff-experience"></span> 年經驗
+                        </small> -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 日期時間選擇 -->
+        <div id="datetime-section" style="display: none;">
+            <h5><i class="fas fa-clock"></i> 選擇日期時間</h5>
+
+            <!-- 預約日期 -->
+            <div class="mb-4">
+                <h6><i class="fas fa-calendar-alt"></i> 預約日期</h6>
+                <div id="date-picker">
+                    <!-- 日期下拉選單會通過 JavaScript 生成 -->
+                </div>
+            </div>
+
+            <!-- 預約時間 -->
+            <div id="time-select-section" style="display: none;">
+                <h6><i class="fas fa-clock"></i> 預約時間</h6>
+                <div id="time-select-container">
+                    <!-- 時間下拉選單會通過 JavaScript 載入 -->
+                </div>
+                <div id="time-loading" class="text-center py-3" style="display: none;">
+                    <div class="spinner-border spinner-border-sm" role="status"></div>
+                    <span class="ms-2">載入可預約時間...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 房間選擇 -->
+        <div id="rooms-section" style="display: none;">
+            <h5><i class="fas fa-home"></i> 選擇房間</h5>
+            <div class="mb-2">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i> 請選擇您要預約的房間
+                </small>
+            </div>
+            <div class="row" id="rooms-container">
+                <!-- 房間卡片會通過 JavaScript 載入 -->
+            </div>
+        </div>
+
+        <!-- 服務項目選擇 -->
+        <div id="services-section" style="display: none;">
+            <h5><i class="fas fa-spa"></i> 選擇服務項目</h5>
+            <div class="mb-2">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i> 請選擇您要預約的服務項目
+                </small>
+            </div>
+            <div id="services-list">
+                {% for service in services %}
+                <div class="service-card border rounded p-3 mb-2" data-service="{{ service.id }}"
+                    data-duration="{{ service.duration_min }}" data-price="{{ service.price }}"
+                    style="cursor: pointer;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ service.name }}</h6>
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> {{ service.duration_min }} 分鐘
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <strong class="text-primary">${{ service.price }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 確認預約 -->
+        <div id="confirm-section" style="display: none;">
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5><i class="fas fa-check-circle"></i> 確認預約資訊</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>分店：</strong><span id="confirm-branch"></span></p>
+                            <p><strong>服務：</strong><span id="confirm-service"></span></p>
+                            <p><strong>服務人員：</strong><span id="confirm-staff"></span></p>
+                            <p><strong>房間：</strong><span id="confirm-room"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>日期：</strong><span id="confirm-date"></span></p>
+                            <p><strong>時間：</strong><span id="confirm-time"></span></p>
+                            <p><strong>預估時長：</strong><span id="confirm-duration"></span></p>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <p class="h4 text-primary">總費用：<span id="confirm-price"></span></p>
+                    </div>
+
+                    <!-- 付款方式選擇 -->
+                    <div class="mt-3">
+                        <h6 class="mb-2">
+                            <i class="fas fa-credit-card text-info"></i>
+                            付款方式
+                        </h6>
+                        <div id="payment-methods">
+                            <!-- 付款方式將由 JavaScript 動態載入 -->
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                選擇「點數扣款」將從您的儲值點數中扣除費用
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-primary w-100" id="submit-booking">
+                        <i class="fas fa-check"></i> 確認預約
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- 引用重新設計的預約功能 -->
+{% load static %}
+<script src="{% static 'js/booking_redesigned.js' %}?v={% now 'U' %}"></script>
+
+<script>
+    // 預約頁面專用的用戶狀態處理
+    document.addEventListener('DOMContentLoaded', function () {
+        console.log('預約頁面載入完成');
+        const canSync = document.getElementById('can-sync-google-calendar');
+        console.log('📅 日曆同步權限狀態:', canSync ? canSync.value : '找不到元素');
+        console.log('🔍 檢查 showPointsWarning 函數是否存在:', typeof showPointsWarning);
+
+        updateUserStatus();
+
+        // 延遲檢查用戶身份，等待 LIFF 身份認證完成
+        setTimeout(function () {
+            if (typeof checkUserIdentity === 'function') {
+                const hasUserId = checkUserIdentity();
+                if (!hasUserId) {
+                    console.log('等待 LIFF 身份認證完成...');
+                }
+            }
+        }, 2000); // 等待 2 秒讓 LIFF 身份認證完成
+    });
+
+    // 監聽 LIFF 用戶身份認證事件
+    document.addEventListener('liffUserAuthenticated', function (event) {
+        console.log('預約頁面收到 LIFF 用戶身份認證事件');
+        console.log('用戶 ID:', event.detail.userId);
+        console.log('用戶名稱:', event.detail.displayName);
+        updateUserStatus();
+    });
+
+    // 監聽 LIFF 初始化完成事件
+    document.addEventListener('liffInitComplete', function () {
+        console.log('預約頁面收到 LIFF 初始化完成事件');
+        updateUserStatus();
+    });
+
+    // 更新用戶狀態顯示
+    function updateUserStatus() {
+        const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+        const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '用戶';
+
+        const userStatusDiv = document.getElementById('userStatus');
+        const userNameSpan = document.getElementById('userName');
+
+        if (lineUserId) {
+            // 有用戶 ID，顯示已登入狀態
+            userNameSpan.textContent = userName;
+            userStatusDiv.classList.remove('d-none');
+            console.log('預約頁面：用戶已登入', lineUserId);
+        } else {
+            // 沒有用戶 ID，隱藏狀態顯示
+            userStatusDiv.classList.add('d-none');
+            console.log('預約頁面：用戶未登入');
+        }
+    }
+
+    // clearAllData 函數已移除
+</script>
+{% endblock %}

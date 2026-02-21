@@ -1,0 +1,281 @@
+{% extends 'line/liff/base.html' %}
+{% load static %}
+
+{% block title %}清理緩存{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-broom me-2"></i>
+                        清理手機端緩存和記錄
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        此頁面可以幫助您清理手機端的瀏覽器緩存、LocalStorage、SessionStorage 等記錄，解決 LIFF 跳轉問題。
+                    </div>
+                    
+                    <!-- 當前狀態顯示 -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-info-circle text-primary me-2"></i>當前狀態</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6>LIFF 狀態</h6>
+                                        <p id="liff-status" class="mb-0">檢查中...</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6>用戶資訊</h6>
+                                        <p id="user-info" class="mb-0">檢查中...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 清理選項 -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-tools text-warning me-2"></i>清理選項</h5>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="clear-localStorage" checked>
+                            <label class="form-check-label" for="clear-localStorage">
+                                <strong>LocalStorage</strong> - 清理本地儲存的用戶偏好和設定
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="clear-sessionStorage" checked>
+                            <label class="form-check-label" for="clear-sessionStorage">
+                                <strong>SessionStorage</strong> - 清理會話儲存的臨時資料
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="clear-cookies" checked>
+                            <label class="form-check-label" for="clear-cookies">
+                                <strong>Cookies</strong> - 清理相關的 Cookie 記錄
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="clear-cache" checked>
+                            <label class="form-check-label" for="clear-cache">
+                                <strong>瀏覽器緩存</strong> - 清理頁面緩存（需要手動操作）
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 操作按鈕 -->
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-warning btn-lg" onclick="performClear()">
+                            <i class="fas fa-broom me-2"></i>
+                            執行清理
+                        </button>
+                        <button type="button" class="btn btn-success btn-lg" onclick="testRedirect()">
+                            <i class="fas fa-external-link-alt me-2"></i>
+                            測試 LIFF 跳轉
+                        </button>
+                        <button type="button" class="btn btn-info btn-lg" onclick="showStatus()">
+                            <i class="fas fa-sync-alt me-2"></i>
+                            重新檢查狀態
+                        </button>
+                    </div>
+
+                    <!-- 結果顯示 -->
+                    <div id="result-area" class="mt-4" style="display: none;">
+                        <h5><i class="fas fa-check-circle text-success me-2"></i>清理結果</h5>
+                        <div id="result-content" class="alert alert-success"></div>
+                    </div>
+
+                    <!-- 手動操作說明 -->
+                    <div class="mt-4">
+                        <h5><i class="fas fa-hand-paper text-info me-2"></i>手動清理說明</h5>
+                        <div class="alert alert-light">
+                            <p><strong>如果自動清理無效，請手動操作：</strong></p>
+                            <ol>
+                                <li><strong>Chrome/Edge:</strong> 設定 → 隱私權和安全性 → 清除瀏覽資料</li>
+                                <li><strong>Safari:</strong> 設定 → Safari → 清除瀏覽記錄和網站資料</li>
+                                <li><strong>Firefox:</strong> 設定 → 隱私權與安全性 → Cookie 和網站資料</li>
+                            </ol>
+                            <p class="mb-0"><strong>建議選擇：</strong> 緩存圖片和檔案、Cookie 和網站資料、瀏覽記錄</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 檢查當前狀態
+function showStatus() {
+    console.log('🔍 檢查當前狀態...');
+    
+    // LIFF 狀態
+    let liffStatus = '未初始化';
+    if (typeof liff !== 'undefined') {
+        if (liff.isInClient()) {
+            liffStatus = '在 LINE 環境中 ✅';
+        } else {
+            liffStatus = '在外部瀏覽器中 ⚠️';
+        }
+    }
+    document.getElementById('liff-status').textContent = liffStatus;
+    
+    // 用戶資訊
+    let userInfo = '未登入';
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const displayName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name');
+    
+    if (lineUserId) {
+        userInfo = `${displayName || '用戶'} (${lineUserId.substring(0, 8)}...) ✅`;
+    }
+    document.getElementById('user-info').textContent = userInfo;
+}
+
+// 執行清理
+function performClear() {
+    console.log('🧹 開始執行清理...');
+    
+    let clearedItems = [];
+    
+    // 清理 LocalStorage
+    if (document.getElementById('clear-localStorage').checked) {
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+            if (key.startsWith('line_') || key.startsWith('booking_') || key.startsWith('liff_')) {
+                localStorage.removeItem(key);
+                clearedItems.push(`LocalStorage: ${key}`);
+            }
+        });
+        console.log('✅ LocalStorage 清理完成');
+    }
+    
+    // 清理 SessionStorage
+    if (document.getElementById('clear-sessionStorage').checked) {
+        const keys = Object.keys(sessionStorage);
+        keys.forEach(key => {
+            if (key.startsWith('line_') || key.startsWith('booking_') || key.startsWith('liff_')) {
+                sessionStorage.removeItem(key);
+                clearedItems.push(`SessionStorage: ${key}`);
+            }
+        });
+        console.log('✅ SessionStorage 清理完成');
+    }
+    
+    // 清理相關 Cookies
+    if (document.getElementById('clear-cookies').checked) {
+        // 清理相關的 Cookie
+        const cookies = document.cookie.split(';');
+        cookies.forEach(cookie => {
+            const eqPos = cookie.indexOf('=');
+            const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+            if (name.includes('line') || name.includes('liff') || name.includes('booking')) {
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+                clearedItems.push(`Cookie: ${name}`);
+            }
+        });
+        console.log('✅ Cookies 清理完成');
+    }
+    
+    // 顯示結果
+    const resultArea = document.getElementById('result-area');
+    const resultContent = document.getElementById('result-content');
+    
+    if (clearedItems.length > 0) {
+        resultContent.innerHTML = `
+            <strong>✅ 清理完成！</strong><br>
+            已清理 ${clearedItems.length} 項記錄：<br>
+            <ul class="mb-0 mt-2">
+                ${clearedItems.map(item => `<li>${item}</li>`).join('')}
+            </ul>
+        `;
+        resultContent.className = 'alert alert-success';
+    } else {
+        resultContent.innerHTML = '<strong>ℹ️ 沒有找到需要清理的記錄</strong>';
+        resultContent.className = 'alert alert-info';
+    }
+    
+    resultArea.style.display = 'block';
+    
+    // 重新檢查狀態
+    setTimeout(showStatus, 1000);
+}
+
+// 測試 LIFF 跳轉
+function testRedirect() {
+    console.log('🔄 測試 LIFF 跳轉...');
+    
+    // 使用新的 LIFF URL
+    const liffUrl = 'https://liff.line.me/2008163976-RbMQAPA3?page=booking';
+    
+    if (typeof liff !== 'undefined' && liff.isInClient()) {
+        // 在 LINE 環境中，使用 LIFF API 跳轉
+        liff.openWindow({
+            url: liffUrl,
+            external: false
+        });
+    } else {
+        // 在外部瀏覽器中，直接跳轉
+        window.open(liffUrl, '_blank');
+    }
+    
+    // 顯示提示
+    const resultArea = document.getElementById('result-area');
+    const resultContent = document.getElementById('result-content');
+    
+    resultContent.innerHTML = `
+        <strong>🔄 正在測試跳轉...</strong><br>
+        <small>如果跳轉到舊的 ngrok URL，請檢查 LINE Developers Console 中的 LIFF 配置</small>
+    `;
+    resultContent.className = 'alert alert-warning';
+    resultArea.style.display = 'block';
+}
+
+// 頁面載入時自動檢查狀態
+document.addEventListener('DOMContentLoaded', function() {
+    showStatus();
+    
+    // 每 5 秒自動更新狀態
+    setInterval(showStatus, 5000);
+});
+</script>
+
+<style>
+.card {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border: none;
+}
+
+.btn-lg {
+    padding: 12px 24px;
+    font-size: 1.1rem;
+}
+
+.alert {
+    border: none;
+    border-radius: 8px;
+}
+
+.form-check-input:checked {
+    background-color: #ffc107;
+    border-color: #ffc107;
+}
+
+#result-area {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

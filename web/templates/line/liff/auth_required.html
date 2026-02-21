@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>身份識別 - {{ company.name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Microsoft JhengHei', sans-serif;
+        }
+        .auth-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        .line-btn {
+            background: #00B900;
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        .line-btn:hover {
+            background: #009900;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,185,0,0.3);
+        }
+        .guest-btn {
+            background: transparent;
+            border: 2px solid #6c757d;
+            color: #6c757d;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .guest-btn:hover {
+            background: #6c757d;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #00B900;
+        }
+        .step {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: left;
+        }
+        .step-number {
+            background: #00B900;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="icon">
+            <i class="fas fa-user-check"></i>
+        </div>
+        
+        <h3 class="mb-3">歡迎使用 {{ company.name }}</h3>
+        <p class="text-muted mb-4">請選擇您的登入方式</p>
+        
+        <!-- 方案 1: 從 LINE Bot 進入 -->
+        <div class="step">
+            <div class="d-flex align-items-center mb-2">
+                <span class="step-number">1</span>
+                <strong>從 LINE Bot 進入（推薦）</strong>
+            </div>
+            <p class="mb-3 small text-muted">
+                在 LINE 聊天室中點擊「預約服務」按鈕，系統會自動識別您的身份
+            </p>
+            <button id="goToLineBot" class="btn line-btn">
+                <i class="fab fa-line me-2"></i>
+                前往 LINE Bot
+            </button>
+        </div>
+        
+        <!-- 方案 2: 手動輸入 -->
+        <div class="step">
+            <div class="d-flex align-items-center mb-2">
+                <span class="step-number">2</span>
+                <strong>手動輸入 LINE ID</strong>
+            </div>
+            <p class="mb-3 small text-muted">
+                如果您知道自己的 LINE 用戶 ID，可以手動輸入
+            </p>
+            <div class="input-group mb-3">
+                <input type="text" id="lineUserIdInput" class="form-control" placeholder="請輸入 LINE 用戶 ID">
+                <button id="submitLineId" class="btn btn-outline-primary">
+                    <i class="fas fa-check"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 方案 3: 訪客模式 -->
+        <div class="step">
+            <div class="d-flex align-items-center mb-2">
+                <span class="step-number">3</span>
+                <strong>訪客模式</strong>
+            </div>
+            <p class="mb-3 small text-muted">
+                以訪客身份使用，但無法保存預約記錄
+            </p>
+            <button id="guestMode" class="btn guest-btn">
+                <i class="fas fa-user me-2"></i>
+                以訪客身份繼續
+            </button>
+        </div>
+        
+        <div class="mt-4 text-muted small">
+            <i class="fas fa-shield-alt me-1"></i>
+            我們會保護您的個人資料安全
+        </div>
+    </div>
+
+    <script>
+        // 獲取當前頁面參數
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get('redirect') || '/liff/{{ company.code }}/booking/';
+        
+        // 前往 LINE Bot
+        document.getElementById('goToLineBot').addEventListener('click', function() {
+            // 跳轉到 LINE Bot
+            window.location.href = 'https://line.me/R/ti/p/@627wodld';
+        });
+        
+        // 手動輸入 LINE ID
+        document.getElementById('submitLineId').addEventListener('click', function() {
+            const lineUserId = document.getElementById('lineUserIdInput').value.trim();
+            if (lineUserId) {
+                localStorage.setItem('line_user_id', lineUserId);
+                sessionStorage.setItem('line_user_id', lineUserId);
+                localStorage.setItem('line_display_name', '用戶');
+                sessionStorage.setItem('line_display_name', '用戶');
+                
+                // 跳轉到目標頁面
+                window.location.href = redirectUrl;
+            } else {
+                alert('請輸入 LINE 用戶 ID');
+            }
+        });
+        
+        // 訪客模式
+        document.getElementById('guestMode').addEventListener('click', function() {
+            localStorage.setItem('guest_mode', 'true');
+            sessionStorage.setItem('guest_mode', 'true');
+            
+            // 跳轉到目標頁面
+            window.location.href = redirectUrl;
+        });
+        
+        // 檢查是否已經有身份識別
+        const existingLineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+        if (existingLineUserId) {
+            // 如果已經有身份識別，直接跳轉
+            window.location.href = redirectUrl;
+        }
+        
+        // 檢查 URL 參數中是否有 line_user_id
+        const urlLineUserId = urlParams.get('line_user_id');
+        if (urlLineUserId) {
+            localStorage.setItem('line_user_id', urlLineUserId);
+            sessionStorage.setItem('line_user_id', urlLineUserId);
+            const customerName = urlParams.get('customer_name') || '用戶';
+            localStorage.setItem('line_display_name', customerName);
+            sessionStorage.setItem('line_display_name', customerName);
+            
+            // 直接跳轉
+            window.location.href = redirectUrl;
+        }
+    </script>
+</body>
+</html>

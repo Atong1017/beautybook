@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="fas fa-plus"></i> {{ page_title }}</h1>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{{ form_title|default:page_title }}</h5>
+                </div>
+                <div class="card-body">
+                    {% if extra_content %}{{ extra_content|safe }}{% endif %}
+                    <form method="post">
+                        {% csrf_token %}
+                        {% if is_multi_form %}
+                        {% for f in forms %}
+                        {% if f.non_field_errors %}
+                        <div class="alert alert-danger">{{ f.non_field_errors }}</div>
+                        {% endif %}
+                        {% for field in f %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                            <small class="form-text text-muted">{{ field.help_text }}</small>
+                            {% endif %}
+                            {% if field.errors %}
+                            <div class="text-danger">
+                                {% for error in field.errors %}
+                                <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        {% if not forloop.last %}
+                        <hr class="my-4">{% endif %}
+                        {% endfor %}
+                        {% else %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                            <small class="form-text text-muted">{{ field.help_text }}</small>
+                            {% endif %}
+                            {% if field.errors %}
+                            <div class="text-danger">
+                                {% for error in field.errors %}
+                                <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                        <div class="form-group">
+                            {% if submit_text %}
+                            <button type="submit" class="btn btn-primary">{{ submit_text }}</button>
+                            {% endif %}
+                            <a href="{{ cancel_url|default:" javascript:history.back()" }}"
+                                class="btn btn-secondary">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if '預約' in page_title or 'appointment' in page_title|lower %}
+<script>
+    // ... (保留原本的點數自動配對邏輯)
+    function setupPointsAutoFill() {
+        const serviceSelect = document.getElementById('id_service');
+        const pointsInput = document.getElementById('id_points_used');
+        if (serviceSelect && pointsInput) {
+            serviceSelect.onchange = function () {
+                const serviceId = this.value;
+                if (serviceId) {
+                    fetch(`/api/service/${serviceId}/points/`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) { pointsInput.value = data.points_required; }
+                        });
+                } else { pointsInput.value = 0; }
+            };
+        }
+    }
+    document.addEventListener('DOMContentLoaded', setupPointsAutoFill);
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const statusSelect = document.getElementById('id_status');
+        if (statusSelect) {
+            let previousValue = statusSelect.value;
+
+            statusSelect.addEventListener('focus', function () {
+                previousValue = this.value;
+            });
+
+            statusSelect.addEventListener('change', function () {
+                const newValue = this.value;
+                if (newValue === 'done' || newValue === 'no_show') {
+                    const statusText = newValue === 'done' ? '已完成' : '未到場';
+                    const confirmMsg = `警告：您即將將狀態變更為「${statusText}」。\n\n一旦儲存後，此預約將會被永久鎖定，您將無法再進行任何修改！\n\n您確定要繼續嗎？`;
+
+                    if (!confirm(confirmMsg)) {
+                        // 使用者取消，還原選單
+                        this.value = previousValue;
+                    } else {
+                        // 使用者確認，更新暫存值
+                        previousValue = newValue;
+                    }
+                } else {
+                    previousValue = newValue;
+                }
+            });
+        }
+    });
+</script>
+{% endif %}
+
+{% if '員工' in page_title or 'staff' in page_title|lower %}
+<style>
+    .dual-listbox-container {
+        display: flex;
+        align-items: stretch;
+        gap: 15px;
+        margin-top: 10px;
+    }
+
+    .dual-listbox-column {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dual-listbox-list {
+        height: 250px !important;
+        border-radius: 8px !important;
+        font-size: 0.9rem;
+    }
+
+    .dual-listbox-controls {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .dual-listbox-controls .btn {
+        padding: 5px 12px;
+    }
+
+    .dual-listbox-header {
+        margin-bottom: 5px;
+        font-weight: 500;
+        font-size: 0.85rem;
+        color: #666;
+    }
+
+    .dual-listbox-search {
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+        border-radius: 20px !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const originalSelect = document.getElementById('id_skills');
+        if (!originalSelect) return;
+
+        // 隱藏原始 Select
+        originalSelect.style.display = 'none';
+
+        // 建立新 UI 結構
+        const container = document.createElement('div');
+        container.className = 'dual-listbox-container';
+
+        const availableCol = document.createElement('div');
+        availableCol.className = 'dual-listbox-column';
+        availableCol.innerHTML = `
+        <div class="dual-listbox-header">可選技能</div>
+        <input type="text" class="form-control form-control-sm dual-listbox-search" placeholder="搜尋技能...">
+        <select class="form-select dual-listbox-list" multiple></select>
+    `;
+
+        const controls = document.createElement('div');
+        controls.className = 'dual-listbox-controls';
+        controls.innerHTML = `
+        <button type="button" class="btn btn-outline-primary btn-sm add-btn" title="新增"><i class="fas fa-chevron-right"></i></button>
+        <button type="button" class="btn btn-outline-secondary btn-sm remove-btn" title="移除"><i class="fas fa-chevron-left"></i></button>
+    `;
+
+        const selectedCol = document.createElement('div');
+        selectedCol.className = 'dual-listbox-column';
+        selectedCol.innerHTML = `
+        <div class="dual-listbox-header">已選技能</div>
+        <div style="margin-bottom: 31px;"></div> <!-- 占位符維持對齊 -->
+        <select class="form-select dual-listbox-list" multiple></select>
+    `;
+
+        container.appendChild(availableCol);
+        container.appendChild(controls);
+        container.appendChild(selectedCol);
+        originalSelect.parentNode.insertBefore(container, originalSelect.nextSibling);
+
+        const availableList = availableCol.querySelector('select');
+        const selectedList = selectedCol.querySelector('select');
+        const searchInput = availableCol.querySelector('input');
+
+        // 初始化列表
+        function updateLists() {
+            const selectedIds = Array.from(originalSelect.selectedOptions).map(o => o.value);
+            const searchText = searchInput.value.toLowerCase();
+
+            availableList.innerHTML = '';
+            selectedList.innerHTML = '';
+
+            Array.from(originalSelect.options).forEach(opt => {
+                const clone = opt.cloneNode(true);
+                if (selectedIds.includes(opt.value)) {
+                    selectedList.appendChild(clone);
+                } else {
+                    if (opt.text.toLowerCase().includes(searchText)) {
+                        availableList.appendChild(clone);
+                    }
+                }
+            });
+        }
+
+        // 移動項目的通用函數
+        function moveItems(from, isAdding) {
+            Array.from(from.selectedOptions).forEach(opt => {
+                const originalOpt = Array.from(originalSelect.options).find(o => o.value === opt.value);
+                if (originalOpt) {
+                    originalOpt.selected = isAdding;
+                }
+            });
+            updateLists();
+            originalSelect.dispatchEvent(new Event('change'));
+        }
+
+        // 事件宣告
+        controls.querySelector('.add-btn').onclick = () => moveItems(availableList, true);
+        controls.querySelector('.remove-btn').onclick = () => moveItems(selectedList, false);
+
+        availableList.ondblclick = () => moveItems(availableList, true);
+        selectedList.ondblclick = () => moveItems(selectedList, false);
+
+        searchInput.oninput = updateLists;
+
+        // 初始載入
+        updateLists();
+    });
+</script>
+{% endif %}
+{% endblock %}

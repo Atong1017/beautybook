@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ branch.name }} - LINE Bot配置{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-robot"></i> {{ branch.name }} - LINE Bot配置
+                    </h3>
+                    <div class="card-tools">
+                        <a href="{% url 'line_bot_dashboard' company_code %}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> 返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="bot_name">Bot名稱</label>
+                                    <input type="text" class="form-control" id="bot_name" name="bot_name"
+                                        value="{% if bot_config %}{{ bot_config.bot_name }}{% else %}{{ branch.name }}Bot{% endif %}"
+                                        required>
+                                    <small class="form-text text-muted">例如：美麗佳人分店Bot</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="channel_id">Channel ID</label>
+                                    <input type="text" class="form-control" id="channel_id" name="channel_id"
+                                        value="{% if bot_config %}{{ bot_config.channel_id }}{% endif %}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="channel_secret">Channel Secret</label>
+                                    <input type="password" class="form-control" id="channel_secret"
+                                        name="channel_secret"
+                                        value="{% if bot_config %}{{ bot_config.channel_secret }}{% endif %}" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="access_token">Access Token</label>
+                                    <input type="password" class="form-control" id="access_token" name="access_token"
+                                        value="{% if bot_config %}{{ bot_config.access_token }}{% endif %}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="line_user_id">LINE User ID (可選)</label>
+                                    <input type="text" class="form-control" id="line_user_id" name="line_user_id"
+                                        value="{% if bot_config %}{{ bot_config.line_user_id }}{% endif %}">
+                                    <small class="form-text text-muted">Bot管理員的LINE User ID</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="liff_app_id">LIFF App ID</label>
+                                    <input type="text" class="form-control" id="liff_app_id" name="liff_app_id"
+                                        value="{% if bot_config %}{{ bot_config.liff_app_id }}{% endif %}">
+                                    <small class="form-text text-muted">LINE LIFF 應用程式 ID</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mt-3 mb-3">
+                                    <input type="checkbox" class="form-check-input" id="auto_reply_enabled"
+                                        name="auto_reply_enabled" {{ bot_config.auto_reply_enabled|yesno:"checked," }}>
+                                    <label class="form-check-label" for="auto_reply_enabled">
+                                        啟用自動回覆
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <label for="welcome_message">歡迎訊息</label>
+                            <textarea class="form-control" id="welcome_message" name="welcome_message"
+                                rows="4">{% if bot_config %}{{ bot_config.welcome_message }}{% else %}歡迎加入 {{ branch.name }}！\n\n我是您的專屬美容預約助手，可以幫您：\n📝 預約服務\n📋 查看預約記錄\n🔧 了解服務項目\n🕐 查看營業時間\n\n輸入「幫助」查看完整功能說明！{% endif %}</textarea>
+                            <small class="form-text text-muted">新用戶加好友時的歡迎訊息</small>
+                        </div>
+
+                        <div class="alert alert-info mt-4">
+                            <h5><i class="fas fa-info-circle"></i> Webhook URL</h5>
+                            <p class="mb-2">請在LINE Developer Console中設置以下Webhook URL：</p>
+                            {% if bot_config %}
+                            <code>{{ bot_config.dynamic_webhook_url }}</code>
+                            <button type="button" class="btn btn-sm btn-outline-primary ml-2"
+                                onclick="copyToClipboard('{{ bot_config.dynamic_webhook_url }}')">
+                                <i class="fas fa-copy"></i> 複製
+                            </button>
+                            {% else %}
+                            <span class="text-danger small">請先儲存配置以生成 Webhook URL</span>
+                            {% endif %}
+                            <div class="mt-2 small text-muted">
+                                <i class="fas fa-exclamation-triangle"></i> 網域將根據「系統配置」自動同步更新。
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save"></i> 儲存配置
+                            </button>
+                            {% if bot_config %}
+                            <button type="button" class="btn btn-warning ml-2" onclick="toggleBotStatus()">
+                                <i class="fas fa-power-off"></i>
+                                <span id="toggle-text">{% if bot_config.is_active %}停用{% else %}啟用{% endif %} Bot</span>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(function () {
+            alert('Webhook URL已複製到剪貼板');
+        });
+    }
+
+    function toggleBotStatus() {
+        if (confirm('確定要切換Bot狀態嗎？')) {
+            fetch('{% url "toggle_bot_status" company_code branch.code %}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json',
+                },
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('操作失敗：' + data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('操作失敗');
+                });
+        }
+    }
+</script>
+{% endblock %}

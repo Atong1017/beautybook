@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ branch.name }} - LINE Bot訊息記錄{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-comments"></i> {{ branch.name }} - LINE Bot訊息記錄
+                    </h3>
+                    <div class="card-tools">
+                        <a href="{% url 'line_bot_dashboard' company_code %}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> 返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if line_messages %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>用戶</th>
+                                    <th>類型</th>
+                                    <th>內容</th>
+                                    <th>方向</th>
+                                    <th>時間</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for message in line_messages %}
+                                <tr>
+                                    <td>{{ message.line_user.display_name }}</td>
+                                    <td>
+                                        <span class="badge badge-info">{{ message.get_message_type_display }}</span>
+                                    </td>
+                                    <td>
+                                        {% if message.message_text %}
+                                        {{ message.message_text|truncatechars:50 }}
+                                        {% else %}
+                                        <span class="text-muted">無文字內容</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="badge badge-{% if message.is_from_user %}primary{% else %}success{% endif %}">
+                                            {% if message.is_from_user %}用戶{% else %}系統{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ message.created_at|date:"Y-m-d H:i:s" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle"></i> 目前沒有訊息記錄
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

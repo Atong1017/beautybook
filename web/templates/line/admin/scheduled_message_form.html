@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if message_obj %}編輯{% else %}新增{% endif %}定時訊息 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot
+                                管理</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'scheduled_message_list' company.code %}">定時訊息</a>
+                        </li>
+                        <li class="breadcrumb-item active">{% if message_obj %}編輯任務{% else %}建立任務{% endif %}</li>
+                    </ol>
+                </nav>
+                <h2 class="h3 mb-0 text-gray-800">
+                    <i class="fas fa-paper-plane text-primary me-2"></i>
+                    {% if message_obj %}編輯定時訊息{% else %}建立定時發送任務{% endif %}
+                </h2>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="card-body p-4 p-md-5">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">任務名稱</label>
+                            {{ form.name }}
+                            <div class="form-text">內部管理識別用</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">訊息類型</label>
+                                {{ form.message_type }}
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">預定發送時間</label>
+                                {{ form.send_time }}
+                                <div class="form-text">訊息將在此時間自動發送</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">訊息內容</label>
+                            {{ form.message_content }}
+                            <div class="form-text">請輸入要發送給用戶的文字內容</div>
+                        </div>
+
+                        <div class="mb-4 p-3 bg-light rounded-3">
+                            <h6 class="fw-bold mb-3"><i class="fas fa-users text-info me-2"></i>發送對象設定</h6>
+                            <div class="form-check form-switch mb-2">
+                                {{ form.target_all_users }}
+                                <label class="form-check-label" for="{{ form.target_all_users.id_for_label }}">發送給所有
+                                    LINE 追蹤用戶</label>
+                            </div>
+                            <small class="text-muted d-block mt-2">目前版本支援全體群發。如需依標籤篩選，請聯繫系統管理員。</small>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill shadow-sm">
+                                <i class="fas fa-check-circle me-1"></i>確認排程
+                            </button>
+                            <a href="{% url 'scheduled_message_list' company.code %}"
+                                class="btn btn-link link-secondary text-decoration-none">取消返回</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {% if message_obj and message_obj.status == 'failed' %}
+            <div class="alert alert-danger border-0 shadow-sm rounded-4">
+                <h6 class="fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>發送失敗原因</h6>
+                <p class="mb-0 small">{{ message_obj.error_message }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

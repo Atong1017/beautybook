@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if menu %}編輯{% else %}新增{% endif %}圖文選單 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot
+                                管理</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'rich_menu_list' company.code %}">Rich Menu</a></li>
+                        <li class="breadcrumb-item active">{% if menu %}編輯選單{% else %}建立選單{% endif %}</li>
+                    </ol>
+                </nav>
+                <h2 class="h3 mb-0 text-gray-800">
+                    <i class="fas {% if menu %}fa-edit{% else %}fa-plus-circle{% endif %} text-primary me-2"></i>
+                    {% if menu %}編輯圖文選單{% else %}建立新圖文選單{% endif %}
+                </h2>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="card-body p-4 p-md-5">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">選單名稱</label>
+                            {{ form.name }}
+                            <div class="form-text">內部識別使用，不會顯示給用戶</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">聊天欄文字 (Chat Bar Text)</label>
+                            {{ form.chat_bar_text }}
+                            <div class="form-text">手動開啟/關閉選單的按鈕文字，最多14個字元</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">選單尺寸</label>
+                                {{ form.size_type }}
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">選單圖片</label>
+                                {{ form.menu_image }}
+                                <div class="form-text">全版: 2500x1686, 半版: 2500x843</div>
+                            </div>
+                        </div>
+
+                        {% if menu.menu_image %}
+                        <div class="mb-4 text-center bg-light p-3 rounded">
+                            <label class="d-block mb-2 small fw-bold">目前圖片預覽</label>
+                            <img src="{{ menu.menu_image.url }}" class="img-fluid rounded border"
+                                style="max-height: 200px;">
+                        </div>
+                        {% endif %}
+
+                        <div class="row mt-2">
+                            <div class="col-md-6 mb-4">
+                                <div class="form-check form-switch pt-2">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label fw-bold">啟用中</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="form-check form-switch pt-2">
+                                    {{ form.is_default }}
+                                    <label class="form-check-label fw-bold">設為預設選單</label>
+                                </div>
+                                <div class="form-text small">新用戶加入時將自動套用此選單</div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill shadow-sm">
+                                <i class="fas fa-save me-1"></i>儲存選單基本資訊
+                            </button>
+                            <a href="{% url 'rich_menu_list' company.code %}"
+                                class="btn btn-link link-secondary text-decoration-none">取消</a>
+                        </div>
+
+                        {% if menu %}
+                        <div class="mt-4 p-4 bg-light rounded-4 border">
+                            <h6 class="fw-bold"><i class="fas fa-th me-2 text-info"></i>設定點擊區域 (Areas)</h6>
+                            <p class="text-muted small">基本資訊儲存後，您可以在下方直接進入詳細的座標設定頁面，設定圖片上的互動區塊。</p>
+                            <a href="{% url 'rich_menu_areas' company.code menu.id %}"
+                                class="btn btn-info btn-sm rounded-pill px-4 text-white">
+                                <i class="fas fa-arrow-right me-1"></i>前往設定點擊區域
+                            </a>
+                        </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

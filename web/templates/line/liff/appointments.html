@@ -1,0 +1,352 @@
+{% extends 'line/liff/base.html' %}
+
+{% block title %}我的預約 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- 用戶狀態顯示 -->
+        <div id="userStatus" class="alert alert-info d-none">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-user me-2"></i>
+                    <span id="userName">用戶</span>
+                    <small class="text-muted ms-2">已登入</small>
+                </div>
+            </div>
+        </div>
+        
+        <h2><i class="fas fa-list-alt"></i> 我的預約</h2>
+        
+        <!-- 預約記錄 -->
+        <div class="mt-3">
+            {% if upcoming_appointments %}
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>即將到來的預約</span>
+                    <span class="badge bg-primary">{{ upcoming_appointments|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% for appointment in upcoming_appointments %}
+                    <div class="{% if not forloop.last %}border-bottom pb-3 mb-3{% else %}pb-3{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ appointment.service_name }}</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt"></i> {{ appointment.branch_name }}<br>
+                                    <i class="fas fa-calendar"></i> {{ appointment.start_at|date:"Y/m/d H:i" }}<br>
+                                    <i class="fas fa-clock"></i> {{ appointment.duration }} 分鐘
+                                    {% if appointment.staff_name %}
+                                    <br><i class="fas fa-user"></i> {{ appointment.staff_name }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if appointment.status == 'confirmed' %}
+                                    <span class="badge bg-success">已確認</span>
+                                {% elif appointment.status == 'pending' %}
+                                    <span class="badge bg-warning">待確認</span>
+                                {% elif appointment.status == 'canceled' %}
+                                    <span class="badge bg-danger">已取消</span>
+                                {% elif appointment.status == 'done' %}
+                                    <span class="badge bg-secondary">已完成</span>
+                                {% elif appointment.status == 'no_show' %}
+                                    <span class="badge bg-danger">未到場</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ appointment.status }}</span>
+                                {% endif %}
+                                <div class="mt-1">
+                                    <small class="text-primary">${{ appointment.price|floatformat:0 }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% if appointment.status == 'pending' %}
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-danger" onclick="cancelAppointment({{ appointment.id }})">取消預約</button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="modifyAppointment({{ appointment.id }})">修改時間</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <!-- 沒有即將到來的預約時，只在沒有任何預約記錄時顯示提示 -->
+            {% if not past_appointments %}
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">暫無即將到來的預約</h5>
+                    <p class="text-muted">您還沒有任何預約記錄</p>
+                    <a href="{% url 'liff_booking' company.code %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> 立即預約
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+            
+            <!-- 歷史預約 -->
+            {% if past_appointments %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <span>歷史預約</span>
+                </div>
+                <div class="card-body">
+                    {% for appointment in past_appointments %}
+                    <div class="{% if not forloop.last %}border-bottom pb-3 mb-3{% else %}pb-3{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ appointment.service_name }}</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt"></i> {{ appointment.branch_name }}<br>
+                                    <i class="fas fa-calendar"></i> {{ appointment.start_at|date:"Y/m/d H:i" }}
+                                    {% if appointment.staff_name %}
+                                    <br><i class="fas fa-user"></i> {{ appointment.staff_name }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if appointment.status == 'done' %}
+                                    <span class="badge bg-secondary">已完成</span>
+                                {% elif appointment.status == 'canceled' %}
+                                    <span class="badge bg-danger">已取消</span>
+                                {% elif appointment.status == 'confirmed' %}
+                                    <span class="badge bg-success">已確認</span>
+                                {% elif appointment.status == 'pending' %}
+                                    <span class="badge bg-warning">待確認</span>
+                                {% elif appointment.status == 'no_show' %}
+                                    <span class="badge bg-danger">未到場</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ appointment.status }}</span>
+                                {% endif %}
+                                {% if appointment.points_earned > 0 %}
+                                <div class="mt-1">
+                                    <small class="text-success">+{{ appointment.points_earned }} 積分</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if appointment.status == 'pending' %}
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-danger" onclick="cancelAppointment({{ appointment.id }})">取消預約</button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="modifyAppointment({{ appointment.id }})">修改時間</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <!-- 沒有歷史預約時不顯示任何內容，因為上面已經有提示了 -->
+            {% endif %}
+        </div>
+        
+        <!-- 快速預約按鈕 -->
+        <div class="fixed-bottom p-3 bg-white border-top">
+            <a href="{% url 'liff_booking' company.code %}" class="btn btn-primary w-100">
+                <i class="fas fa-plus"></i> 新增預約
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 檢查用戶身份
+function checkUserIdentity() {
+    console.log('🔍 檢查用戶身份...');
+    console.log('🔍 當前 URL:', window.location.href);
+    console.log('🔍 當前路徑:', window.location.pathname);
+    console.log('🔍 URL 參數:', window.location.search);
+    
+    const lineUserId = getLineUserId();
+    console.log('🔍 獲取的 line_user_id:', lineUserId);
+    
+    if (!lineUserId) {
+        console.log('❌ 沒有找到 line_user_id，跳轉到登入頁面');
+        
+        // 獲取當前 URL 的 company_code
+        const pathParts = window.location.pathname.split('/');
+        const companyCodeIndex = pathParts.indexOf('liff') + 1;
+        const companyCode = pathParts[companyCodeIndex];
+        
+        if (companyCode) {
+            const loginUrl = '/liff/' + companyCode + '/login/?action=appointments';
+            console.log('🔄 跳轉到登入頁面:', loginUrl);
+            
+            // 使用 setTimeout 確保頁面完全載入後再跳轉
+            setTimeout(function() {
+                window.location.href = loginUrl;
+            }, 100);
+        } else {
+            console.error('❌ 無法獲取 company_code');
+        }
+    } else {
+        console.log('✅ 用戶身份驗證通過');
+    }
+}
+
+// 獲取 LINE 用戶 ID
+function getLineUserId() {
+    console.log('🔍 開始獲取 LINE 用戶 ID...');
+    
+    // 嘗試從 localStorage 獲取
+    const localStorageUserId = localStorage.getItem('line_user_id');
+    console.log('🔍 localStorage 檢查:', {
+        'line_user_id': localStorageUserId
+    });
+    
+    if (localStorageUserId) {
+        console.log('✅ 從 localStorage 獲取 LINE 用戶 ID:', localStorageUserId);
+        return localStorageUserId;
+    }
+    
+    // 嘗試從 sessionStorage 獲取
+    const sessionStorageUserId = sessionStorage.getItem('line_user_id');
+    console.log('🔍 sessionStorage 檢查:', {
+        'line_user_id': sessionStorageUserId
+    });
+    
+    if (sessionStorageUserId) {
+        console.log('✅ 從 sessionStorage 獲取 LINE 用戶 ID:', sessionStorageUserId);
+        return sessionStorageUserId;
+    }
+    
+    // 嘗試從 URL 參數獲取
+    const urlParams = new URLSearchParams(window.location.search);
+    const lineUserId = urlParams.get('line_user_id');
+    console.log('🔍 URL 參數檢查:', {
+        '完整 URL': window.location.href,
+        '查詢參數': window.location.search,
+        'line_user_id': lineUserId
+    });
+    
+    if (lineUserId) {
+        console.log('✅ 從 URL 參數獲取 LINE 用戶 ID:', lineUserId);
+        return lineUserId;
+    }
+    
+    console.warn('⚠️ 無法獲取 LINE 用戶 ID');
+    return null;
+}
+
+// 頁面載入時檢查身份
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🚀 我的預約頁面初始化');
+    
+    // 保存 URL 參數中的 line_user_id 到 localStorage 和 sessionStorage
+    const urlParams = new URLSearchParams(window.location.search);
+    const lineUserId = urlParams.get('line_user_id');
+    const customerName = urlParams.get('customer_name');
+    
+    if (lineUserId) {
+        console.log('💾 保存 line_user_id 到本地儲存:', lineUserId);
+        localStorage.setItem('line_user_id', lineUserId);
+        sessionStorage.setItem('line_user_id', lineUserId);
+    }
+    
+    if (customerName) {
+        console.log('💾 保存 customer_name 到本地儲存:', customerName);
+        localStorage.setItem('line_display_name', customerName);
+        sessionStorage.setItem('line_display_name', customerName);
+    }
+    
+    checkUserIdentity();
+});
+
+// 取消預約
+function cancelAppointment(appointmentId) {
+    if (confirm('確定要取消這個預約嗎？')) {
+        fetch(`/api/appointments/${appointmentId}/cancel/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('預約已取消');
+                location.reload();
+            } else {
+                alert('取消預約失敗：' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('取消預約失敗，請重試');
+        });
+    }
+}
+
+// 修改時間
+function modifyAppointment(appointmentId) {
+    // 跳轉到預約頁面，並帶上修改參數
+    window.location.href = `{% url 'liff_booking' company.code %}?modify=${appointmentId}`;
+}
+
+// 這些函數已移除，因為按鈕已更改為取消預約和修改時間
+
+// 預約查詢頁面專用的用戶狀態處理
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('預約查詢頁面載入完成');
+    updateUserStatus();
+});
+
+// 監聽 LIFF 用戶身份認證事件
+document.addEventListener('liffUserAuthenticated', function(event) {
+    console.log('預約查詢頁面收到 LIFF 用戶身份認證事件');
+    console.log('用戶 ID:', event.detail.userId);
+    console.log('用戶名稱:', event.detail.displayName);
+    updateUserStatus();
+});
+
+// 監聽 LIFF 初始化完成事件
+document.addEventListener('liffInitComplete', function() {
+    console.log('預約查詢頁面收到 LIFF 初始化完成事件');
+    updateUserStatus();
+});
+
+// 更新用戶狀態顯示
+function updateUserStatus() {
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '用戶';
+    
+    const userStatusDiv = document.getElementById('userStatus');
+    const userNameSpan = document.getElementById('userName');
+    
+    if (lineUserId) {
+        // 有用戶 ID，顯示已登入狀態
+        userNameSpan.textContent = userName;
+        userStatusDiv.classList.remove('d-none');
+        console.log('預約查詢頁面：用戶已登入', lineUserId);
+    } else {
+        // 沒有用戶 ID，隱藏狀態顯示
+        userStatusDiv.classList.add('d-none');
+        console.log('預約查詢頁面：用戶未登入');
+    }
+}
+
+// clearAllData 函數已移除
+
+// 獲取 CSRF Token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}
+

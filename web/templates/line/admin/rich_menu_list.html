@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rich Menu 管理 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot 管理</a>
+                    </li>
+                    <li class="breadcrumb-item active">Rich Menu</li>
+                </ol>
+            </nav>
+            <h2 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-th-large text-primary me-2"></i>圖文選單 (Rich Menu)
+            </h2>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary rounded-pill px-4" disabled>
+                <i class="fas fa-magic me-1"></i>設計器 (開發中)
+            </button>
+            <a href="{% url 'rich_menu_add' company.code %}" class="btn btn-primary shadow-sm rounded-pill px-4">
+                <i class="fas fa-plus me-1"></i>新增選單
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for menu in menus %}
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 overflow-hidden rich-menu-card">
+                <div class="position-relative">
+                    {% if menu.menu_image %}
+                    <img src="{{ menu.menu_image.url }}" class="card-img-top" alt="{{ menu.name }}"
+                        style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-light"></i>
+                    </div>
+                    {% endif %}
+
+                    <div class="position-absolute top-0 end-0 p-2">
+                        {% if menu.is_default %}
+                        <span class="badge bg-primary shadow-sm">預設選單</span>
+                        {% endif %}
+                        {% if menu.is_active %}
+                        <span class="badge bg-success shadow-sm">已啟用</span>
+                        {% else %}
+                        <span class="badge bg-secondary shadow-sm">停用中</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-dark mb-1">{{ menu.name }}</h5>
+                    <p class="text-muted small mb-3">聊天欄: {{ menu.chat_bar_text }}</p>
+
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">尺寸</span>
+                            <span class="fw-bold">{{ menu.get_size_type_display }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">LINE ID</span>
+                            <span class="text-truncate ms-2" title="{{ menu.line_rich_menu_id }}">
+                                {% if menu.line_rich_menu_id %}{{ menu.line_rich_menu_id }}{% else %}<span
+                                    class="text-danger">尚未同步</span>{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                        <a href="{% url 'rich_menu_edit' company.code menu.id %}"
+                            class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit me-1"></i>編輯基礎資訊
+                        </a>
+                        <a href="{% url 'rich_menu_areas' company.code menu.id %}" class="btn btn-sm btn-outline-info">
+                            <i class="fas fa-th me-1"></i>設定點擊區域
+                        </a>
+                        {% if not menu.line_rich_menu_id %}
+                        <button class="btn btn-sm btn-primary">
+                            <i class="fas fa-sync me-1"></i>同步至 LINE
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm py-5 text-center">
+                <i class="fas fa-th-large fa-3x text-light mb-3"></i>
+                <p class="h5 mb-2">尚未建立任何圖文選單</p>
+                <p class="text-muted">圖文選單是顯示在聊天室下方的互動式圖片選單。</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .rich-menu-card:hover {
+        transform: translateY(-5px);
+        transition: 0.3s;
+    }
+</style>
+{% endblock %}

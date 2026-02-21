@@ -1,0 +1,48 @@
+<div class="p-4 text-center">
+    <div class="text-white-50 small mb-3">
+        <i class="fas fa-user-circle me-1"></i> {{ user.username }}
+    </div>
+</div>
+
+<nav class="nav flex-column">
+    {% if user.is_authenticated %}
+    {% if user.is_staff %}
+    {# 判斷並取得 Company Code Prefix #}
+    {% if user.username|slice:":8" == "company_" %}
+    {% with prefix="/"|add:user.username|slice:"8:" %}
+    <a class="nav-link" href="{{ prefix }}/admin-dashboard/"><i class="fas fa-tachometer-alt"></i> 首頁</a>
+    <a class="nav-link" href="{{ prefix }}/admin-customers/"><i class="fas fa-users"></i> 會員</a>
+    <a class="nav-link" href="{{ prefix }}/admin-services/"><i class="fas fa-concierge-bell"></i> 服務</a>
+    <a class="nav-link" href="{{ prefix }}/admin/branches/"><i class="fas fa-store"></i> 分店管理</a>
+    {% if perms.line.change_linebotconfig %}
+    <a class="nav-link" href="{{ prefix }}/admin/line-bot/"><i class="fas fa-robot"></i> LINE Bot</a>
+    {% endif %}
+    <a class="nav-link" href="{{ prefix }}/admin/payment-methods/"><i class="fas fa-credit-card"></i> 付款方式</a>
+    <a class="nav-link" href="{{ prefix }}/admin/staffs/"><i class="fas fa-id-card"></i> 員工</a>
+    <a class="nav-link" href="{{ prefix }}/admin/access-logs/"><i class="fas fa-file-alt"></i> 查詢記錄</a>
+    {% endwith %}
+    {% else %}
+    {# 使用標準的 sidebar_menu.html 子模板 #}
+    {% if user.staff.branch.company.code %}
+    {% with c_prefix="/"|add:user.staff.branch.company.code %}{% include "sidebar_menu.html" %}{% endwith %}
+    {% elif user.staff.company.code %}
+    {% with c_prefix="/"|add:user.staff.company.code %}{% include "sidebar_menu.html" %}{% endwith %}
+    {% elif company_code %}
+    {% with c_prefix="/"|add:company_code %}{% include "sidebar_menu.html" %}{% endwith %}
+    {% else %}
+    {% with c_prefix="" %}{% include "sidebar_menu.html" %}{% endwith %}
+    {% endif %}
+    {% endif %}
+    {% else %}
+    {# 一般會員選單 #}
+    <a class="nav-link" href="#"><i class="fas fa-home"></i> 我的首頁</a>
+    <a class="nav-link" href="#"><i class="fas fa-calendar-check"></i> 我的預約</a>
+    {% endif %}
+
+    <hr class="mx-3 text-white-50">
+    <a class="nav-link" href="{% url 'change_password' %}"><i class="fas fa-key"></i> 修改密碼</a>
+    <a class="nav-link text-warning" href="{% url 'company_logout' %}"><i class="fas fa-sign-out-alt"></i> 登出</a>
+    {% else %}
+    <a class="nav-link" href="{% url 'unified_login' %}"><i class="fas fa-sign-in-alt"></i> 登入</a>
+    {% endif %}
+</nav>

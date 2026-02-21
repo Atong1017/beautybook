@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}定時/群發訊息管理 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot 管理</a>
+                    </li>
+                    <li class="breadcrumb-item active">定時訊息</li>
+                </ol>
+            </nav>
+            <h2 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-bullhorn text-primary me-2"></i>定時/群發訊息
+            </h2>
+        </div>
+        <a href="{% url 'scheduled_message_add' company.code %}" class="btn btn-primary shadow-sm rounded-pill px-4">
+            <i class="fas fa-plus me-1"></i>建立新任務
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">任務名稱</th>
+                        <th>類型</th>
+                        <th>預定發送時間</th>
+                        <th>對象</th>
+                        <th>狀態</th>
+                        <th>結果</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for msg in messages_list %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ msg.name }}</div>
+                            <small class="text-muted">建立於: {{ msg.created_at|date:"Y/m/d H:i" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border rounded-pill px-3">
+                                {{ msg.get_message_type_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="text-dark">{{ msg.send_time|date:"Y/m/d H:i" }}</div>
+                            {% if msg.is_recurring %}
+                            <small class="text-primary"><i class="fas fa-sync-alt me-1"></i>{{
+                                msg.get_recurring_type_display }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if msg.target_all_users %}
+                            <span class="badge bg-info-soft text-info">全體用戶</span>
+                            {% else %}
+                            <span class="badge bg-secondary-soft text-secondary">指定對象 ({{ msg.target_user_ids|length
+                                }})</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if msg.status == 'sent' %}
+                            <span class="badge bg-success-soft text-success">已發送</span>
+                            {% elif msg.status == 'scheduled' %}
+                            <span class="badge bg-primary-soft text-primary">已排程</span>
+                            {% elif msg.status == 'failed' %}
+                            <span class="badge bg-danger-soft text-danger">失敗</span>
+                            {% else %}
+                            <span class="badge bg-light text-muted border">{{ msg.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if msg.status == 'sent' %}
+                            <small class="text-success">成功: {{ msg.sent_count }} / 失敗: {{ msg.failed_count }}</small>
+                            {% elif msg.error_message %}
+                            <small class="text-danger" title="{{ msg.error_message }}">{{
+                                msg.error_message|truncatechars:20 }}</small>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group">
+                                <a href="{% url 'scheduled_message_edit' company.code msg.id %}"
+                                    class="btn btn-sm btn-light border me-2 {% if msg.status == 'sent' %}disabled{% endif %}">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button class="btn btn-sm btn-light border text-danger"
+                                    onclick="deleteTask('{{ msg.id }}')" {% if msg.status=='sent' %}disabled{% endif %}>
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="text-muted mb-3">
+                                <i class="fas fa-paper-plane fa-3x text-light"></i>
+                            </div>
+                            <p class="h5 text-secondary">尚無定時訊息任務</p>
+                            <a href="{% url 'scheduled_message_add' company.code %}"
+                                class="btn btn-sm btn-outline-primary mt-2">立即建立</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-info-soft {
+        background-color: rgba(13, 202, 240, 0.1) !important;
+    }
+
+    .bg-primary-soft {
+        background-color: rgba(13, 110, 253, 0.1) !important;
+    }
+
+    .bg-success-soft {
+        background-color: rgba(40, 167, 69, 0.1) !important;
+    }
+
+    .bg-danger-soft {
+        background-color: rgba(220, 53, 69, 0.1) !important;
+    }
+
+    .bg-secondary-soft {
+        background-color: rgba(108, 117, 125, 0.1) !important;
+    }
+</style>
+
+<script>
+    function deleteTask(id) {
+        if (confirm('確定要取消並刪除此排程任務嗎？')) {
+            // 實作刪除邏輯
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}登入 - BeautyBook{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <i class="fas fa-book fa-3x text-primary mb-3"></i>
+                    <h3 class="card-title">BeautyBook</h3>
+                    <p class="text-muted">系統登入</p>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="company_code" class="form-label">公司代碼</label>
+                        <input type="text" class="form-control" id="company_code" name="company_code"
+                            placeholder="請輸入公司代碼" required autofocus>
+                        <div class="form-text">輸入您的公司代碼或用戶名</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密碼</label>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="請輸入密碼"
+                            required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">登入</button>
+                </form>
+
+                <div class="text-center mt-4">
+                    <a href="{% url 'forgot_password' %}" class="text-decoration-none">
+                        <small class="text-muted">忘記密碼？</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

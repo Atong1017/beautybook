@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}會員首頁 - BeautyBook{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-home"></i> 歡迎回來，{{ customer.name }}！</h2>
+    <div class="text-muted">
+        <i class="fas fa-building"></i> {{ branch_name }}
+    </div>
+</div>
+
+<!-- 會員資訊卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card customer-card">
+            <div class="card-body text-center">
+                <i class="fas fa-star fa-2x mb-2 text-warning"></i>
+                <h4>{{ customer.points }}</h4>
+                <p class="mb-0">可用積分</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card appointment-card">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-check fa-2x mb-2 text-primary"></i>
+                <h4>{{ stats.total_appointments }}</h4>
+                <p class="mb-0">總預約數</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card appointment-card">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x mb-2 text-info"></i>
+                <h4>{{ stats.upcoming_appointments }}</h4>
+                <p class="mb-0">即將到來的預約</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快速操作 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> 快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'member_appointments' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-calendar-plus"></i> 預約服務
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'member_profile' %}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-user-edit"></i> 修改資料
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'member_points' %}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-star"></i> 積分記錄
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="#" class="btn btn-outline-info w-100" onclick="viewServices()">
+                            <i class="fas fa-concierge-bell"></i> 查看服務
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 我的預約 -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> 我的預約</h5>
+            </div>
+            <div class="card-body">
+                {% if my_appointments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>服務</th>
+                                <th>日期時間</th>
+                                <th>狀態</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in my_appointments %}
+                            <tr>
+                                <td>{{ appointment.service_name|default:appointment.service.name|default:"已刪除的服務" }}
+                                </td>
+                                <td>{{ appointment.start_at|date:"m/d H:i" }}</td>
+                                <td>
+                                    <span
+                                        class="badge bg-{% if appointment.status == 'confirmed' %}success{% elif appointment.status == 'pending' %}warning{% elif appointment.status == 'done' %}info{% else %}secondary{% endif %}">
+                                        {{ appointment.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if appointment.status == 'pending' %}
+                                    <button class="btn btn-sm btn-outline-danger"
+                                        onclick="cancelAppointment({{ appointment.id }})">
+                                        取消
+                                    </button>
+                                    {% else %}
+                                    <button class="btn btn-sm btn-outline-primary"
+                                        onclick="viewAppointment({{ appointment.id }})">
+                                        查看
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">您還沒有任何預約記錄</p>
+                <div class="text-center">
+                    <a href="{% url 'member_appointments' %}" class="btn btn-primary">
+                        <i class="fas fa-calendar-plus"></i> 立即預約
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 可用服務 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-concierge-bell"></i> 可用服務</h5>
+            </div>
+            <div class="card-body">
+                {% if available_services %}
+                {% for service in available_services %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <strong>{{ service.name }}</strong>
+                        <br>
+                        <small class="text-muted">{{ service.duration_min }} 分鐘</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="text-primary fw-bold">NT$ {{ service.price }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="text-center mt-3">
+                    <a href="{% url 'member_appointments' %}" class="btn btn-primary btn-sm">
+                        查看所有服務
+                    </a>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">暫無可用服務</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function viewAppointment(appointmentId) {
+        // 這裡可以實現查看預約詳情的功能
+        alert('查看預約 ID: ' + appointmentId);
+    }
+
+    function cancelAppointment(appointmentId) {
+        if (confirm('確定要取消這個預約嗎？')) {
+            // 這裡可以實現取消預約的功能
+            alert('取消預約 ID: ' + appointmentId);
+        }
+    }
+
+    function viewServices() {
+        // 這裡可以實現查看所有服務的功能
+        alert('查看所有服務');
+    }
+</script>
+{% endblock %}

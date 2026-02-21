@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ company.name }} - 業者登入{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <i class="fas fa-building fa-3x text-primary mb-3"></i>
+                    <h3 class="card-title">{{ company.name }}</h3>
+                    <p class="text-muted">業者登入</p>
+                    <small class="text-info">公司代碼：{{ company.code }}</small>
+                </div>
+                
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label">公司代碼</label>
+                        <input type="text" class="form-control" id="username" name="username" 
+                               value="{{ company.code }}" readonly required>
+                        <div class="form-text">用戶名必須是公司代碼</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密碼</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">登入</button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <a href="{% url 'forgot_password' %}" class="text-decoration-none">
+                        <small class="text-muted">忘記密碼？</small>
+                    </a>
+                </div>
+                
+                <div class="text-center mt-2">
+                    <a href="{% url 'admin:index' %}" class="text-decoration-none">
+                        <small class="text-muted">系統管理員登入</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

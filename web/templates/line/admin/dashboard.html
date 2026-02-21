@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}LINE Bot 視覺化管理中心{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-robot text-primary me-2"></i>LINE Bot 管理中心
+        </h2>
+        <div class="breadcrumb mb-0">
+            <span class="badge bg-light text-dark border"><i class="fas fa-info-circle me-1"></i>此處可管理所有分店的 LINE
+                整合功能</span>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for bot in branch_bots %}
+        <div class="col-xl-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 overflow-hidden">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                    <h5 class="m-0 font-weight-bold text-dark">
+                        <i class="fas fa-building text-secondary me-2"></i>{{ bot.branch.name }}
+                    </h5>
+                    {% if bot.status == 'active' %}
+                    <span class="badge rounded-pill bg-success-soft text-success px-3">
+                        <i class="fas fa-check-circle me-1"></i>運作中
+                    </span>
+                    {% elif bot.status == 'inactive' %}
+                    <span class="badge rounded-pill bg-warning-soft text-warning px-3">
+                        <i class="fas fa-pause-circle me-1"></i>已停用
+                    </span>
+                    {% else %}
+                    <span class="badge rounded-pill bg-secondary-soft text-secondary px-3">
+                        <i class="fas fa-exclamation-circle me-1"></i>尚未配置
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    <!-- 統計數據 -->
+                    <div class="row g-0 text-center mb-4">
+                        <div class="col-4 p-3 border-end">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">用戶數</div>
+                            <div class="h4 mb-0 font-weight-bold text-gray-800">{{ bot.user_count }}</div>
+                        </div>
+                        <div class="col-4 p-3 border-end">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">總訊息</div>
+                            <div class="h4 mb-0 font-weight-bold text-gray-800">{{ bot.message_count }}</div>
+                        </div>
+                        <div class="col-4 p-3">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">LINE預約</div>
+                            <div class="h4 mb-0 font-weight-bold text-gray-800">{{ bot.appointment_count }}</div>
+                        </div>
+                    </div>
+
+                    <!-- 功能入口區 -->
+                    <div class="row g-3">
+                        {% if bot.bot_config %}
+                        <div class="col-6 col-sm-6 text-center">
+                            <a href="{% url 'line_bot_messages' company_code bot.branch.code %}"
+                                class="btn btn-outline-success w-100 py-3 shadow-none border-dashed mb-1">
+                                <i class="fas fa-comments mb-2 fs-4 d-block"></i>
+                                <small>訊息記錄</small>
+                            </a>
+                        </div>
+                        <div class="col-6 col-sm-6 text-center">
+                            <a href="{% url 'line_bot_config' company_code bot.branch.code %}"
+                                class="btn btn-outline-secondary w-100 py-3 shadow-none border-dashed mb-1">
+                                <i class="fas fa-cog mb-2 fs-4 d-block"></i>
+                                <small>基礎設置</small>
+                            </a>
+                        </div>
+                        {% else %}
+                        <!-- 尚未配置時顯示統一的按鈕排版，但強調引導配置 -->
+                        <div class="col-12 text-center">
+                            <a href="{% url 'line_bot_config' company_code bot.branch.code %}"
+                                class="btn btn-primary w-100 py-4 shadow-none border-dashed mb-1">
+                                <i class="fas fa-plus-circle mb-2 fs-3 d-block"></i>
+                                <div class="font-weight-bold">立即配置 LINE Bot</div>
+                                <small class="text-white-50">點擊開始設定 Channel ID 與 Token</small>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if bot.bot_config %}
+                    <!-- 進階功能區 - 僅在配置後顯示 -->
+                    <div class="bg-light rounded p-3 mt-4 mb-2">
+                        <h6 class="font-weight-bold mb-3 d-flex align-items-center">
+                            <i class="fas fa-magic text-warning me-2"></i>進階設定
+                        </h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'auto_reply_list' bot.bot_config.company.code %}"
+                                class="btn btn-sm btn-light border">
+                                <i class="fas fa-reply me-1"></i>自動回覆
+                            </a>
+                            <a href="{% url 'rich_menu_list' bot.bot_config.company.code %}"
+                                class="btn btn-sm btn-light border">
+                                <i class="fas fa-th-large me-1"></i>圖文選單
+                            </a>
+                            <a href="{% url 'menu_config_edit' bot.bot_config.company.code %}"
+                                class="btn btn-sm btn-light border">
+                                <i class="fas fa-list me-1"></i>主選單配置
+                            </a>
+                            <a href="{% url 'liff_config' bot.bot_config.company.code %}"
+                                class="btn btn-sm btn-light border">
+                                <i class="fas fa-mobile-alt me-1"></i>LIFF 管理
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="card-footer bg-white py-3 border-0">
+                    <div class="d-grid">
+                        {% if bot.bot_config %}
+                        <button onclick="toggleStatus('{{ bot.branch.code }}')"
+                            class="btn btn-link link-secondary text-decoration-none btn-sm">
+                            <i class="fas fa-toggle-on me-1"></i>切換服務狀態
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-info-circle fa-3x text-light mb-3"></i>
+                    <p class="h5 mb-3">找不到分店資訊</p>
+                    <p class="text-muted">請確認您是否已被分配到特定的分店權限。</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    .bg-success-soft {
+        background-color: rgba(40, 167, 69, 0.1) !important;
+    }
+
+    .bg-warning-soft {
+        background-color: rgba(255, 193, 7, 0.1) !important;
+    }
+
+    .bg-secondary-soft {
+        background-color: rgba(108, 117, 125, 0.1) !important;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+
+    .text-xs {
+        font-size: .7rem;
+    }
+
+    .card {
+        transition: transform 0.2s;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+
+<script>
+    function toggleStatus(branchCode) {
+        if (confirm('確定要切換此 LINE Bot 的服務狀態嗎？')) {
+            const companyCode = "{{ company_code }}";
+            const url = `/${companyCode}/admin/line-bot/${branchCode}/toggle-bot-status/`;
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => {
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('操作失敗，請稍後再試。');
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

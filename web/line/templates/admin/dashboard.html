@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}LINE Bot管理{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-robot"></i> LINE Bot管理
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for bot in branch_bots %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">{{ bot.branch.name }}</h5>
+                                    <span class="badge badge-{% if bot.status == 'active' %}success{% elif bot.status == 'inactive' %}warning{% else %}secondary{% endif %}">
+                                        {% if bot.status == 'active' %}已啟用{% elif bot.status == 'inactive' %}已停用{% else %}未配置{% endif %}
+                                    </span>
+                                </div>
+                                <div class="card-body">
+                                    {% if bot.bot_config %}
+                                        <p class="text-muted">{{ bot.bot_config.bot_name }}</p>
+                                        <div class="row text-center">
+                                            <div class="col-4">
+                                                <div class="border-right">
+                                                    <h4 class="text-primary">{{ bot.user_count }}</h4>
+                                                    <small class="text-muted">用戶數</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="border-right">
+                                                    <h4 class="text-info">{{ bot.message_count }}</h4>
+                                                    <small class="text-muted">訊息數</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <h4 class="text-success">{{ bot.appointment_count }}</h4>
+                                                <small class="text-muted">預約數</small>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted">尚未配置LINE Bot</p>
+                                    {% endif %}
+                                </div>
+                                <div class="card-footer">
+                                    <div class="btn-group w-100" role="group">
+                                        <a href="{% url 'line_bot_config' bot.branch.code %}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-cog"></i> 配置
+                                        </a>
+                                        {% if bot.bot_config %}
+                                            <a href="{% url 'line_bot_users' bot.branch.code %}" class="btn btn-info btn-sm">
+                                                <i class="fas fa-users"></i> 用戶
+                                            </a>
+                                            <a href="{% url 'line_bot_messages' bot.branch.code %}" class="btn btn-secondary btn-sm">
+                                                <i class="fas fa-comments"></i> 訊息
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="alert alert-info text-center">
+                                <i class="fas fa-info-circle"></i> 目前沒有分店配置LINE Bot
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

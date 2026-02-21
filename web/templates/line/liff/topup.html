@@ -1,0 +1,453 @@
+{% extends "line/liff/base.html" %}
+{% load static %}
+
+{% block title %}儲值積分{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- 頁面標題 -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h2 class="mb-2">
+                <i class="fas fa-coins text-warning"></i>
+                儲值積分
+            </h2>
+            <p class="text-muted">選擇適合的儲值方案，享受更多優惠</p>
+        </div>
+    </div>
+
+    <!-- 當前餘額 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="fas fa-wallet text-primary"></i>
+                        我的錢包
+                    </h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="balance-item">
+                                <h3 class="text-success mb-1" id="current-balance">$0</h3>
+                                <small class="text-muted">可使用點數</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="balance-item">
+                                <h3 class="text-warning mb-1" id="current-points">0</h3>
+                                <small class="text-muted">累積積分</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 儲值方案選擇 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h5 class="mb-3">
+                <i class="fas fa-gift text-success"></i>
+                選擇儲值方案
+            </h5>
+            <div id="topup-plans">
+                <!-- 儲值方案將由 JavaScript 動態載入 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 付款方式選擇 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h5 class="mb-3">
+                <i class="fas fa-credit-card text-info"></i>
+                選擇付款方式
+            </h5>
+            <div id="payment-methods">
+                <!-- 付款方式將由 JavaScript 動態載入 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 確認儲值 -->
+    <div class="row mb-4" id="confirm-section" style="display: none;">
+        <div class="col-12">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title text-success">
+                        <i class="fas fa-check-circle"></i>
+                        確認儲值
+                    </h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>儲值金額：</strong>
+                            <span id="confirm-amount">$0</span>
+                        </div>
+                        <div class="col-6">
+                            <strong>獲得積分：</strong>
+                            <span id="confirm-points">0</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <strong>付款方式：</strong>
+                        <span id="confirm-payment">未選擇</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作按鈕 -->
+    <div class="row">
+        <div class="col-12">
+            <button class="btn btn-success btn-lg w-100" id="topup-btn" disabled>
+                <i class="fas fa-coins"></i>
+                確認儲值
+            </button>
+        </div>
+    </div>
+
+    <!-- 儲值記錄 -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h5 class="mb-3">
+                <i class="fas fa-history text-secondary"></i>
+                儲值記錄
+            </h5>
+            <div id="topup-history">
+                <!-- 儲值記錄將由 JavaScript 動態載入 -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.plan-btn {
+    padding: 20px;
+    border-radius: 15px;
+    transition: all 0.3s ease;
+    border: 2px solid #e9ecef;
+}
+
+.plan-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    border-color: #007bff;
+}
+
+.plan-btn.selected {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+    box-shadow: 0 4px 8px rgba(0,123,255,0.3);
+}
+
+.payment-method-btn {
+    padding: 15px;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    margin-bottom: 10px;
+}
+
+.payment-method-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.payment-method-btn.selected {
+    background-color: #28a745;
+    color: white;
+    border-color: #28a745;
+}
+
+.balance-item {
+    padding: 10px;
+}
+
+#topup-history .card {
+    margin-bottom: 10px;
+}
+
+#topup-history .card-body {
+    padding: 15px;
+}
+</style>
+
+<script>
+let selectedPlan = null;
+let selectedPaymentMethod = null;
+let customerId = null;
+let companyId = null;
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 從 URL 參數獲取客戶 ID 和公司 ID
+    const urlParams = new URLSearchParams(window.location.search);
+    customerId = urlParams.get('customer_id') || localStorage.getItem('customer_id');
+    companyId = urlParams.get('company_id') || localStorage.getItem('company_id');
+    
+    // 如果沒有客戶 ID，嘗試從 LINE 用戶 ID 獲取
+    if (!customerId) {
+        const lineUserId = urlParams.get('line_user_id') || localStorage.getItem('line_user_id');
+        if (lineUserId) {
+            // 嘗試從 LINE 用戶 ID 獲取客戶 ID
+            getCustomerIdFromLineUser(lineUserId);
+        } else {
+            showError('無法識別客戶身份，請重新登入');
+            return;
+        }
+    } else {
+        // 如果有客戶 ID，直接載入資料
+        loadCustomerBalance();
+        loadTopupPlans();
+        loadPaymentMethods();
+        loadTopupHistory();
+    }
+    
+    // 綁定事件
+    bindEvents();
+});
+
+// 從 LINE 用戶 ID 獲取客戶 ID
+async function getCustomerIdFromLineUser(lineUserId) {
+    try {
+        const response = await fetch(`/api/customer/by-line-user/?line_user_id=${lineUserId}`);
+        const data = await response.json();
+        
+        if (data.success && data.customer_id) {
+            customerId = data.customer_id;
+            companyId = data.company_id;
+            
+            // 儲存到 localStorage
+            localStorage.setItem('customer_id', customerId);
+            localStorage.setItem('company_id', companyId);
+            
+            // 載入資料
+            loadCustomerBalance();
+            loadTopupPlans();
+            loadPaymentMethods();
+            loadTopupHistory();
+        } else {
+            showError('無法找到對應的客戶資料，請重新登入');
+        }
+    } catch (error) {
+        console.error('獲取客戶資料失敗:', error);
+        showError('無法獲取客戶資料，請重新登入');
+    }
+}
+
+// 顯示錯誤訊息
+function showError(message) {
+    const container = document.querySelector('.container-fluid');
+    container.innerHTML = `
+        <div class="row justify-content-center">
+            <div class="col-12 text-center">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    ${message}
+                </div>
+                <button class="btn btn-primary" onclick="window.location.href='/liff/anyunspa/booking/'">
+                    <i class="fas fa-arrow-left"></i>
+                    返回預約頁面
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+// 綁定事件
+function bindEvents() {
+    // 儲值按鈕
+    document.getElementById('topup-btn').addEventListener('click', function() {
+        performTopup();
+    });
+}
+
+// 選擇儲值方案
+function selectPlan(plan) {
+    selectedPlan = plan;
+    
+    // 更新按鈕狀態
+    document.querySelectorAll('.plan-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    event.target.classList.add('selected');
+    
+    updateConfirmSection();
+}
+
+// 選擇付款方式
+function selectPaymentMethod(method) {
+    selectedPaymentMethod = method;
+    
+    // 更新按鈕狀態
+    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+        btn.classList.remove('selected');
+    });
+    event.target.classList.add('selected');
+    
+    updateConfirmSection();
+}
+
+// 更新確認區塊
+function updateConfirmSection() {
+    if (selectedPlan && selectedPaymentMethod) {
+        document.getElementById('confirm-section').style.display = 'block';
+        document.getElementById('confirm-amount').textContent = `$${selectedPlan.amount.toLocaleString()}`;
+        document.getElementById('confirm-points').textContent = selectedPlan.total_points.toLocaleString();
+        document.getElementById('confirm-payment').textContent = selectedPaymentMethod.name;
+        document.getElementById('topup-btn').disabled = false;
+    } else {
+        document.getElementById('confirm-section').style.display = 'none';
+        document.getElementById('topup-btn').disabled = true;
+    }
+}
+
+// 載入客戶餘額
+async function loadCustomerBalance() {
+    try {
+        const response = await fetch(`/api/customer/balance/?customer_id=${customerId}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('current-balance').textContent = `$${data.balance.toLocaleString()}`;
+            document.getElementById('current-points').textContent = data.points.toLocaleString();
+        }
+    } catch (error) {
+        console.error('載入客戶餘額失敗:', error);
+    }
+}
+
+// 載入付款方式
+async function loadPaymentMethods() {
+    try {
+        const response = await fetch('/api/payment-methods/');
+        const data = await response.json();
+        
+        if (data.success) {
+            const container = document.getElementById('payment-methods');
+            container.innerHTML = '';
+            
+            data.payment_methods.forEach(method => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline-secondary payment-method-btn w-100';
+                btn.innerHTML = `
+                    <i class="${method.icon}"></i>
+                    ${method.name}
+                `;
+                btn.onclick = () => selectPaymentMethod(method);
+                container.appendChild(btn);
+            });
+        }
+    } catch (error) {
+        console.error('載入付款方式失敗:', error);
+    }
+}
+
+// 載入儲值記錄
+async function loadTopupHistory() {
+    // 這裡可以添加載入儲值記錄的邏輯
+    const container = document.getElementById('topup-history');
+    container.innerHTML = '<p class="text-muted">暫無儲值記錄</p>';
+}
+
+// 載入儲值方案
+async function loadTopupPlans() {
+    try {
+        const response = await fetch(`/api/topup-plans/?company_id=${companyId}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            const container = document.getElementById('topup-plans');
+            container.innerHTML = '';
+            
+            data.plans.forEach(plan => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline-primary plan-btn w-100 mb-3';
+                btn.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="text-start">
+                            <h6 class="mb-1">${plan.name}</h6>
+                            <div class="text-muted small">${plan.description || ''}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="h5 mb-1">$${plan.amount.toLocaleString()}</div>
+                            <div class="text-success small">
+                                <i class="fas fa-coins"></i>
+                                ${plan.total_points.toLocaleString()} 積分
+                                ${plan.bonus_points > 0 ? `(+${plan.bonus_points} 贈送)` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                btn.onclick = () => selectPlan(plan);
+                container.appendChild(btn);
+            });
+        } else {
+            document.getElementById('topup-plans').innerHTML = '<p class="text-muted">暫無儲值方案</p>';
+        }
+    } catch (error) {
+        console.error('載入儲值方案失敗:', error);
+        document.getElementById('topup-plans').innerHTML = '<p class="text-danger">載入儲值方案失敗</p>';
+    }
+}
+
+// 更新金額選擇按鈕的點數顯示
+function updateAmountButtons() {
+    document.querySelectorAll('.amount-btn').forEach(btn => {
+        const amount = parseInt(btn.dataset.amount);
+        const points = Math.floor(amount * topupRate);
+        const small = btn.querySelector('small');
+        if (small) {
+            small.textContent = `獲得 ${points.toLocaleString()} 積分`;
+        }
+    });
+}
+
+// 執行儲值
+async function performTopup() {
+    if (!selectedPlan || !selectedPaymentMethod) {
+        alert('請選擇儲值方案和付款方式');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/topup/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                customer_id: customerId,
+                plan_id: selectedPlan.id,
+                amount: selectedPlan.amount,
+                payment_method: selectedPaymentMethod.payment_type
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(`儲值成功！\n方案：${selectedPlan.name}\n獲得 ${data.points_received.toLocaleString()} 積分\n交易編號：${data.transaction_id}`);
+            
+            // 重新載入餘額
+            loadCustomerBalance();
+            loadTopupHistory();
+            
+            // 重置選擇
+            selectedPlan = null;
+            selectedPaymentMethod = null;
+            document.querySelectorAll('.plan-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelectorAll('.payment-method-btn').forEach(btn => btn.classList.remove('selected'));
+            updateConfirmSection();
+        } else {
+            alert(`儲值失敗：${data.error}`);
+        }
+    } catch (error) {
+        console.error('儲值失敗:', error);
+        alert('儲值失敗，請稍後再試');
+    }
+}
+</script>
+{% endblock %}

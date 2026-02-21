@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ company.name }}{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Calendar Time View CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/calendar-time-view.css' %}">
+    <!-- LINE LIFF SDK -->
+    <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    
+    <!-- CSRF Token for AJAX requests -->
+    {% csrf_token %}
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    
+    <style>
+        .company-header {
+            background: linear-gradient(135deg, #ff6b9d, #c44569);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        .service-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .service-card:hover {
+            border-color: #ff6b9d;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .branch-selector {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+        .btn-primary {
+            background: #ff6b9d;
+            border-color: #ff6b9d;
+        }
+        .btn-primary:hover {
+            background: #c44569;
+            border-color: #c44569;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="company-header">
+        <h1><i class="fas fa-gem"></i> {{ company.name }}</h1>
+        <p class="mb-0">{{ company.get_company_type_display }}</p>
+    </div>
+    
+    <div class="container-fluid px-3 py-3">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // 初始化用戶資訊（支持 LIFF）
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('初始化預約系統（支持 LIFF）');
+            
+            // 獲取 LIFF App ID
+            const liffAppId = '{{ liff_app_id }}';
+            console.log('LIFF App ID:', liffAppId);
+            
+            // 嘗試從 URL 參數獲取用戶資訊
+            const urlParams = new URLSearchParams(window.location.search);
+            const lineUserId = urlParams.get('line_user_id');
+            const customerName = urlParams.get('customer_name');
+            
+            if (lineUserId) {
+                localStorage.setItem('line_user_id', lineUserId);
+                sessionStorage.setItem('line_user_id', lineUserId);
+                console.log('已儲存 LINE 用戶 ID:', lineUserId);
+            }
+            
+            if (customerName) {
+                localStorage.setItem('line_display_name', customerName);
+                sessionStorage.setItem('line_display_name', customerName);
+                console.log('已儲存客戶姓名:', customerName);
+            }
+            
+            // 檢查是否需要身份識別
+            const authRequired = urlParams.get('auth_required') === 'true';
+            const smartAuth = urlParams.get('smart_auth') === 'true';
+            
+            // 如果沒有 line_user_id 且 LIFF App ID 存在，嘗試自動獲取身份
+            const existingUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+            if (!existingUserId && liffAppId && liffAppId !== '') {
+                console.log('沒有現有的用戶 ID，嘗試使用 LIFF 自動獲取身份');
+                attemptAutoAuth();
+            } else {
+                checkAuthStatus(authRequired || smartAuth);
+                // 觸發 LIFF 初始化完成事件
+                const event = new CustomEvent('liffInitComplete');
+                document.dispatchEvent(event);
+            }
+            
+            // 即使有現有用戶 ID，如果 LIFF App ID 存在，也嘗試更新身份認證
+            if (existingUserId && liffAppId && liffAppId !== '') {
+                console.log('有現有用戶 ID，但嘗試使用 LIFF 更新身份認證');
+                attemptAutoAuth();
+            }
+            
+            console.log('用戶資訊初始化完成');
+        });
+        
+        // 檢查身份識別狀態
+        function checkAuthStatus(authRequired = false) {
+            // 檢查是否有 line_user_id
+            const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+            
+            if (!lineUserId && authRequired) {
+                console.log('需要身份識別且未找到 LINE 用戶 ID，嘗試自動獲取身份識別');
+                attemptAutoAuth();
+            } else if (!lineUserId) {
+                console.log('未找到 LINE 用戶 ID，但不需要強制身份識別');
+            } else {
+                console.log('已找到 LINE 用戶 ID:', lineUserId);
+            }
+        }
+        
+        // 嘗試自動獲取身份識別
+        function attemptAutoAuth() {
+            const liffAppId = '{{ liff_app_id }}';
+            console.log('嘗試自動獲取身份識別，LIFF App ID:', liffAppId);
+            
+            // 檢查是否在 LINE 環境中
+            if (typeof liff !== 'undefined' && liff.isInClient()) {
+                console.log('在 LINE 環境中，嘗試使用 LIFF 獲取用戶資訊');
+                try {
+                    if (liffAppId && liffAppId !== '') {
+                        liff.init({ liffId: liffAppId })
+                            .then(() => {
+                                console.log('LIFF 初始化成功');
+                                if (liff.isLoggedIn()) {
+                                    return liff.getProfile();
+                                } else {
+                                    throw new Error('用戶未登入');
+                                }
+                            })
+                            .then(profile => {
+                                if (profile && profile.userId) {
+                                    // 獲取 Access Token 和 ID Token
+                                    const accessToken = liff.getAccessToken();
+                                    const idToken = liff.getIDToken();
+                                    
+                                    // 儲存基本用戶資訊
+                                    localStorage.setItem('line_user_id', profile.userId);
+                                    sessionStorage.setItem('line_user_id', profile.userId);
+                                    localStorage.setItem('line_display_name', profile.displayName || '用戶');
+                                    sessionStorage.setItem('line_display_name', profile.displayName || '用戶');
+                                    
+                                    // 儲存 Token（用於後端驗證）
+                                    if (accessToken) {
+                                        localStorage.setItem('line_access_token', accessToken);
+                                        sessionStorage.setItem('line_access_token', accessToken);
+                                    }
+                                    if (idToken) {
+                                        localStorage.setItem('line_id_token', idToken);
+                                        sessionStorage.setItem('line_id_token', idToken);
+                                    }
+                                    
+                                    console.log('通過 LIFF 獲取到 LINE 用戶 ID:', profile.userId);
+                                    console.log('用戶顯示名稱:', profile.displayName);
+                                    console.log('Access Token:', accessToken ? '已獲取' : '未獲取');
+                                    console.log('ID Token:', idToken ? '已獲取' : '未獲取');
+                                    
+                                    // 嘗試獲取解碼的 ID Token
+                                    try {
+                                        const decodedIdToken = liff.getDecodedIDToken();
+                                        if (decodedIdToken) {
+                                            console.log('解碼的 ID Token:', decodedIdToken);
+                                            localStorage.setItem('line_decoded_id_token', JSON.stringify(decodedIdToken));
+                                            sessionStorage.setItem('line_decoded_id_token', JSON.stringify(decodedIdToken));
+                                            
+                                            // 從 ID Token 中獲取 sub（用戶 ID）
+                                            if (decodedIdToken.sub) {
+                                                console.log('從 ID Token 獲取的用戶 ID (sub):', decodedIdToken.sub);
+                                                // 驗證 userId 和 sub 是否一致
+                                                if (profile.userId === decodedIdToken.sub) {
+                                                    console.log('✅ userId 和 sub 一致');
+                                                } else {
+                                                    console.warn('⚠️ userId 和 sub 不一致');
+                                                }
+                                            }
+                                        }
+                                    } catch (error) {
+                                        console.log('無法獲取解碼的 ID Token:', error);
+                                    }
+                                    
+                                    // 如果有 ID Token，嘗試後端驗證
+                                    if (idToken) {
+                                        verifyTokenWithBackend(idToken, profile.userId, accessToken);
+                                    }
+                                    
+                                    // 觸發自定義事件來通知頁面更新
+                                    const event = new CustomEvent('liffUserAuthenticated', {
+                                        detail: {
+                                            userId: profile.userId,
+                                            displayName: profile.displayName,
+                                            accessToken: accessToken,
+                                            idToken: idToken
+                                        }
+                                    });
+                                    document.dispatchEvent(event);
+                                    return;
+                                } else {
+                                    throw new Error('無法獲取用戶資料');
+                                }
+                            })
+                            .catch(error => {
+                                console.log('LIFF 獲取用戶資料失敗:', error);
+                                showAuthRequiredModal();
+                                // 觸發 LIFF 初始化完成事件
+                                const event = new CustomEvent('liffInitComplete');
+                                document.dispatchEvent(event);
+                            });
+                    } else {
+                        console.log('LIFF App ID 未設定，顯示身份識別提示');
+                        showAuthRequiredModal();
+                        // 觸發 LIFF 初始化完成事件
+                        const event = new CustomEvent('liffInitComplete');
+                        document.dispatchEvent(event);
+                    }
+                } catch (error) {
+                    console.log('LIFF 初始化失敗:', error);
+                    showAuthRequiredModal();
+                    // 觸發 LIFF 初始化完成事件
+                    const event = new CustomEvent('liffInitComplete');
+                    document.dispatchEvent(event);
+                }
+            } else {
+                console.log('不在 LINE 環境中，顯示身份識別提示');
+                showAuthRequiredModal();
+                // 觸發 LIFF 初始化完成事件
+                const event = new CustomEvent('liffInitComplete');
+                document.dispatchEvent(event);
+            }
+        }
+        
+        // 顯示身份識別提示
+        function showAuthRequiredModal() {
+            // 創建模態框
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.id = 'authRequiredModal';
+            modal.setAttribute('data-bs-backdrop', 'static');
+            modal.setAttribute('data-bs-keyboard', 'false');
+            
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-user-check me-2"></i>
+                                需要身份識別
+                            </h5>
+                        </div>
+                        <div class="modal-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-info-circle fa-3x text-primary mb-3"></i>
+                                <p class="mb-3">為了提供個人化服務，請先與 LINE Bot 互動以獲取身份識別</p>
+                            </div>
+                            
+                            <div class="alert alert-info text-start">
+                                <strong>如何獲取身份識別：</strong><br>
+                                1. 返回 LINE 聊天室<br>
+                                2. 發送任意訊息給 Bot<br>
+                                3. 點擊 Rich Menu 按鈕重新進入
+                            </div>
+                            
+                            <!-- 測試用：手動輸入 LINE 用戶 ID -->
+                            <div class="mt-4">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-key"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="manualLineUserId" 
+                                           placeholder="測試用：手動輸入 LINE 用戶 ID">
+                                    <button class="btn btn-outline-primary" type="button" onclick="manualAuth()">
+                                        確認
+                                    </button>
+                                </div>
+                                <small class="text-muted">僅用於測試，正式環境請使用 LINE Bot 獲取身份識別</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-primary" onclick="goToLineBot()">
+                                <i class="fab fa-line me-2"></i>
+                                前往 LINE Bot
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="retryAuth()">
+                                <i class="fas fa-refresh me-2"></i>
+                                重新檢查
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 顯示模態框
+            const bsModal = new bootstrap.Modal(modal);
+            bsModal.show();
+        }
+        
+        // 前往 LINE Bot
+        function goToLineBot() {
+            // 這裡可以設置 LINE Bot 的連結
+            window.open('https://line.me/R/ti/p/your-bot-id', '_blank');
+        }
+        
+        // 手動身份識別（測試用）
+        function manualAuth() {
+            const lineUserId = document.getElementById('manualLineUserId').value.trim();
+            
+            if (!lineUserId) {
+                alert('請輸入 LINE 用戶 ID');
+                return;
+            }
+            
+            // 保存到 localStorage 和 sessionStorage
+            localStorage.setItem('line_user_id', lineUserId);
+            sessionStorage.setItem('line_user_id', lineUserId);
+            
+            console.log('手動設置 LINE 用戶 ID:', lineUserId);
+            
+            // 關閉模態框
+            const modal = document.getElementById('authRequiredModal');
+            if (modal) {
+                const bsModal = bootstrap.Modal.getInstance(modal);
+                if (bsModal) {
+                    bsModal.hide();
+                }
+                modal.remove();
+            }
+            
+            // 重新載入頁面
+            window.location.reload();
+        }
+        
+        // 重新檢查身份識別
+        function retryAuth() {
+            // 關閉模態框
+            const modal = document.getElementById('authRequiredModal');
+            if (modal) {
+                const bsModal = bootstrap.Modal.getInstance(modal);
+                if (bsModal) {
+                    bsModal.hide();
+                }
+                modal.remove();
+            }
+            
+            // 重新載入頁面
+            window.location.reload();
+        }
+        
+        // 後端驗證 ID Token
+        function verifyTokenWithBackend(idToken, userId, accessToken = null) {
+            console.log('🔐 開始後端驗證 ID Token...');
+            
+            // 獲取當前路徑中的 company_code
+            const pathParts = window.location.pathname.split('/');
+            const liffIndex = pathParts.indexOf('liff');
+            if (liffIndex === -1 || liffIndex + 1 >= pathParts.length) {
+                console.error('❌ 無法獲取 company_code');
+                return;
+            }
+            
+            const companyCode = pathParts[liffIndex + 1];
+            const verifyUrl = `/liff/${companyCode}/verify-token/`;
+            
+            fetch(verifyUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                },
+                body: JSON.stringify({
+                    id_token: idToken,
+                    access_token: accessToken
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.valid) {
+                    console.log('✅ ID Token 驗證成功');
+                    console.log('後端驗證的用戶 ID:', data.user_id);
+                    console.log('用戶姓名:', data.name);
+                    console.log('用戶圖片:', data.picture);
+                    console.log('用戶郵箱:', data.email);
+                    
+                    // 驗證前端獲取的 userId 和後端驗證的 user_id 是否一致
+                    if (userId === data.user_id) {
+                        console.log('✅ 前端和後端用戶 ID 一致');
+                    } else {
+                        console.warn('⚠️ 前端和後端用戶 ID 不一致');
+                    }
+                    
+                    // 儲存後端驗證的資訊
+                    localStorage.setItem('line_verified_user_id', data.user_id);
+                    localStorage.setItem('line_verified_name', data.name || '');
+                    localStorage.setItem('line_verified_picture', data.picture || '');
+                    localStorage.setItem('line_verified_email', data.email || '');
+                    
+                    // 觸發驗證成功事件
+                    const event = new CustomEvent('liffTokenVerified', {
+                        detail: {
+                            valid: true,
+                            user_id: data.user_id,
+                            name: data.name,
+                            picture: data.picture,
+                            email: data.email
+                        }
+                    });
+                    document.dispatchEvent(event);
+                    
+                } else {
+                    console.error('❌ ID Token 驗證失敗:', data.error);
+                    
+                    // 觸發驗證失敗事件
+                    const event = new CustomEvent('liffTokenVerified', {
+                        detail: {
+                            valid: false,
+                            error: data.error
+                        }
+                    });
+                    document.dispatchEvent(event);
+                }
+            })
+            .catch(error => {
+                console.error('❌ 後端驗證過程中發生錯誤:', error);
+                
+                // 觸發驗證失敗事件
+                const event = new CustomEvent('liffTokenVerified', {
+                    detail: {
+                        valid: false,
+                        error: error.message
+                    }
+                });
+                document.dispatchEvent(event);
+            });
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

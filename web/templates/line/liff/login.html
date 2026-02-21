@@ -1,0 +1,227 @@
+{% extends "line/liff/base.html" %}
+{% load static %}
+
+{% block title %}登入 - {{ company.name }}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body text-center p-5">
+                    <!-- 公司 Logo 或名稱 -->
+                    <div class="mb-4">
+                        <h2 class="text-primary">{{ company.name }}</h2>
+                        <p class="text-muted">美容預約系統</p>
+                    </div>
+                    
+                    <!-- 用戶狀態顯示 -->
+                    <div id="userStatus" class="alert alert-info d-none mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-user me-2"></i>
+                                <span id="userName">用戶</span>
+                                <small class="text-muted ms-2">已登入</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 登入狀態檢查 -->
+                    <div id="loginStatus" class="mb-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">檢查登入狀態...</span>
+                        </div>
+                        <p class="mt-2">正在檢查登入狀態...</p>
+                    </div>
+
+                    <!-- 已登入狀態 -->
+                    <div id="loggedInStatus" class="d-none">
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            歡迎回來，<span id="userName">用戶</span>！
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary btn-lg" onclick="goToBooking()">
+                                <i class="fas fa-calendar-plus me-2"></i>預約服務
+                            </button>
+                            <button class="btn btn-outline-primary btn-lg" onclick="goToAppointments()">
+                                <i class="fas fa-list me-2"></i>我的預約
+                            </button>
+                            <button class="btn btn-outline-secondary btn-lg" onclick="goToProfile()">
+                                <i class="fas fa-user me-2"></i>會員資料
+                            </button>
+                            <!-- 清除記錄按鈕已移除 -->
+                        </div>
+                    </div>
+
+                    <!-- 未登入狀態 -->
+                    <div id="notLoggedInStatus" class="d-none">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>重要：</strong>點擊「回到聊天室」後，請在 LINE 聊天室中手動發送「預約」訊息後，再點擊「預約服務」！
+                        </div>                     
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success btn-lg" onclick="activateAccount()">
+                                <i class="fas fa-key me-2"></i>回到聊天室
+                            </button>
+                            <button class="btn btn-outline-primary btn-lg" onclick="goToBooking()">
+                                <i class="fas fa-calendar-plus me-2"></i>預約服務（訪客模式）
+                            </button>
+                            <!-- 清除記錄按鈕已移除 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('=== 登入頁面載入開始 ===');
+    
+    // 檢查是否有 line_user_id 參數
+    const urlParams = new URLSearchParams(window.location.search);
+    const lineUserId = urlParams.get('line_user_id');
+    const autoLogin = urlParams.get('auto_login') === 'true';
+    console.log('URL 中的 line_user_id 參數:', lineUserId);
+    console.log('URL 中的 auto_login 參數:', autoLogin);
+    
+    if (lineUserId) {
+        console.log('發現 URL 中的 line_user_id，自動保存到本地儲存');
+        localStorage.setItem('line_user_id', lineUserId);
+        sessionStorage.setItem('line_user_id', lineUserId);
+        
+        // 如果有 customer_name 參數，也保存
+        const customerName = urlParams.get('customer_name');
+        if (customerName) {
+            localStorage.setItem('line_display_name', customerName);
+            sessionStorage.setItem('line_display_name', customerName);
+        }
+    }
+    
+    console.log('=== 登入頁面載入完成 ===');
+    checkLoginStatus();
+});
+
+// 監聽 LIFF 用戶身份認證事件
+document.addEventListener('liffUserAuthenticated', function(event) {
+    console.log('=== LIFF 用戶身份認證成功 ===');
+    console.log('用戶 ID:', event.detail.userId);
+    console.log('用戶名稱:', event.detail.displayName);
+    
+    // 更新 UI 顯示已登入狀態
+    checkLoginStatus();
+});
+
+// 監聽 LIFF 初始化完成事件
+document.addEventListener('liffInitComplete', function() {
+    console.log('=== LIFF 初始化完成 ===');
+    // LIFF 初始化完成後，重新檢查登入狀態
+    checkLoginStatus();
+});
+
+function checkLoginStatus() {
+    // 檢查是否有 line_user_id
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '用戶';
+    
+    console.log('檢查登入狀態:', { lineUserId, userName });
+    
+    // 隱藏載入狀態
+    document.getElementById('loginStatus').classList.add('d-none');
+    
+    if (lineUserId) {
+        // 已登入
+        document.getElementById('userName').textContent = userName;
+        document.getElementById('loggedInStatus').classList.remove('d-none');
+        console.log('用戶已登入:', lineUserId);
+        
+        // 如果有 action 參數，自動跳轉
+        setTimeout(() => {
+            autoRedirect();
+        }, 1000);
+    } else {
+        // 未登入
+        document.getElementById('notLoggedInStatus').classList.remove('d-none');
+        console.log('用戶未登入');
+    }
+}
+
+function activateAccount() {
+    console.log('🔑 回到聊天室按鈕被點擊！');
+    
+    // 直接跳轉到 LINE 聊天室，不顯示中間頁面
+    openLineApp();
+}
+
+function openLineApp() {
+    console.log('🔗 開啟 LINE 聊天室...');
+    
+    // 直接跳轉到 LINE Bot 聊天室
+    const lineUrl = 'https://line.me/R/ti/p/@627wodld';
+    
+    try {
+        // 嘗試關閉當前視窗
+        window.close();
+    } catch (error) {
+        console.log('無法關閉視窗，直接跳轉');
+    }
+    
+    // 跳轉到 LINE
+    window.location.href = lineUrl;
+}
+
+function goToBooking() {
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '訪客';
+    
+    let url = `{% url 'liff_booking' company.code %}`;
+    if (lineUserId) {
+        url += `?line_user_id=${lineUserId}&customer_name=${encodeURIComponent(userName)}`;
+    }
+    
+    window.location.href = url;
+}
+
+function autoRedirect() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const action = urlParams.get('action');
+    
+    if (action === 'booking') {
+        goToBooking();
+    } else if (action === 'appointments') {
+        goToAppointments();
+    } else if (action === 'profile') {
+        goToProfile();
+    }
+}
+
+function goToAppointments() {
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '訪客';
+    
+    let url = `{% url 'liff_appointments' company.code %}`;
+    if (lineUserId) {
+        url += `?line_user_id=${lineUserId}&customer_name=${encodeURIComponent(userName)}`;
+    }
+    
+    window.location.href = url;
+}
+
+function goToProfile() {
+    const lineUserId = localStorage.getItem('line_user_id') || sessionStorage.getItem('line_user_id');
+    const userName = localStorage.getItem('line_display_name') || sessionStorage.getItem('line_display_name') || '訪客';
+    
+    let url = `{% url 'liff_profile' company.code %}`;
+    if (lineUserId) {
+        url += `?line_user_id=${lineUserId}&customer_name=${encodeURIComponent(userName)}`;
+    }
+    
+    window.location.href = url;
+}
+
+// clearAllData 函數已移除
+</script>
+{% endblock %}

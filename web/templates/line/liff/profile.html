@@ -1,0 +1,539 @@
+{% extends 'line/liff/base.html' %}
+
+{% block title %}個人資料 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- 用戶狀態顯示 -->
+        <div id="userStatus" class="alert alert-info d-none">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-user me-2"></i>
+                    <span id="userName">用戶</span>
+                    <small class="text-muted ms-2">已登入</small>
+                </div>
+            </div>
+        </div>
+        
+        <h2><i class="fas fa-user-edit"></i> 個人資料</h2>
+        
+        <!-- 個人資料表單 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-id-card"></i> 基本資料</h5>
+            </div>
+            <div class="card-body">
+                <form id="profile-form">
+                    <div class="mb-3">
+                        <label for="display-name" class="form-label">
+                            <i class="fas fa-user"></i> 顯示名稱
+                        </label>
+                        <input type="text" class="form-control" id="display-name" 
+                               value="{% if customer %}{{ customer.name }}{% endif %}" 
+                               placeholder="請輸入您的姓名">
+                        <small class="text-muted">這個名稱會顯示在預約記錄中</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">
+                            <i class="fas fa-phone"></i> 手機號碼
+                        </label>
+                        <input type="tel" class="form-control" id="phone" 
+                               value="{% if customer %}{{ customer.phone }}{% endif %}" 
+                               placeholder="請輸入手機號碼">
+                        <small class="text-muted">用於預約提醒和聯繫</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope"></i> 電子信箱
+                        </label>
+                        <input type="email" class="form-control" id="email" 
+                               value="{% if customer %}{{ customer.email }}{% endif %}" 
+                               placeholder="請輸入電子信箱">
+                        <small class="text-muted">選填，用於接收電子收據</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="birthday" class="form-label">
+                            <i class="fas fa-birthday-cake"></i> 生日
+                        </label>
+                        <input type="date" class="form-control" id="birthday">
+                        <small class="text-muted">選填，生日當月享有特別優惠</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="preferred-branch" class="form-label">
+                            <i class="fas fa-map-marker-alt"></i> 偏好分店
+                        </label>
+                        <select class="form-select" id="preferred-branch">
+                            <option value="">請選擇偏好分店</option>
+                            {% for branch in branches %}
+                            <option value="{{ branch.id }}">{{ branch.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">預約時會優先顯示此分店</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-bell"></i> 通知設定
+                        </label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="notify-appointment" checked>
+                            <label class="form-check-label" for="notify-appointment">
+                                預約提醒通知
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="notify-promotion" checked>
+                            <label class="form-check-label" for="notify-promotion">
+                                優惠活動通知
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="notify-birthday">
+                            <label class="form-check-label" for="notify-birthday">
+                                生日祝福通知
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer">
+                <button type="button" class="btn btn-primary w-100" id="save-profile">
+                    <i class="fas fa-save"></i> 儲存資料
+                </button>
+            </div>
+        </div>
+        
+        <!-- 會員資訊 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-star"></i> 會員資訊</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="mb-2">
+                            <i class="fas fa-wallet fa-2x text-success"></i>
+                        </div>
+                        <h5 class="mb-1" id="member-balance">{{ member_stats.balance|floatformat:0 }}</h5>
+                        <small class="text-muted">可使用點數</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="mb-2">
+                            <i class="fas fa-coins fa-2x text-warning"></i>
+                        </div>
+                        <h5 class="mb-1" id="member-points">{{ member_stats.points|floatformat:0 }}</h5>
+                        <small class="text-muted">累積積分</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="mb-2">
+                            <i class="fas fa-calendar-check fa-2x text-info"></i>
+                        </div>
+                        <h5 class="mb-1" id="total-appointments">{{ member_stats.total_appointments }}</h5>
+                        <small class="text-muted">總預約次數</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="mb-2">
+                            <i class="fas fa-trophy fa-2x text-primary"></i>
+                        </div>
+                        <h5 class="mb-1" id="member-level">{{ member_stats.member_level }}</h5>
+                        <small class="text-muted">會員等級</small>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">加入日期</small>
+                        <div id="join-date">{% if member_stats.join_date %}{{ member_stats.join_date }}{% else %}--{% endif %}</div>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">最後消費</small>
+                        <div id="last-visit">{% if member_stats.last_visit %}{{ member_stats.last_visit }}{% else %}--{% endif %}</div>
+                    </div>
+                </div>
+                
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <small class="text-muted">總消費金額</small>
+                        <div class="h6 text-success">NT$ {{ member_stats.total_spent|floatformat:0 }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 偏好設定 -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-cog"></i> 偏好設定</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="preferred-staff" class="form-label">
+                        <i class="fas fa-user-tie"></i> 偏好服務人員
+                    </label>
+                    <select class="form-select" id="preferred-staff">
+                        <option value="">無特別偏好</option>
+                        {% for staff in staff_members %}
+                        <option value="{{ staff.id }}">
+                            {{ staff.user.first_name }}{{ staff.user.last_name }}
+                            {% if staff.branch %} ({{ staff.branch.name }}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="preferred-time" class="form-label">
+                        <i class="fas fa-clock"></i> 偏好時段
+                    </label>
+                    <select class="form-select" id="preferred-time">
+                        <option value="">無特別偏好</option>
+                        <option value="morning">上午 (9:00-12:00)</option>
+                        <option value="afternoon">下午 (13:00-17:00)</option>
+                        <option value="evening">晚上 (18:00-21:00)</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="preferred-services" class="form-label">
+                        <i class="fas fa-spa"></i> 常用服務
+                    </label>
+                    {% for service in services %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="service-{{ service.id }}" value="{{ service.id }}">
+                        <label class="form-check-label" for="service-{{ service.id }}">
+                            {{ service.name }} (NT$ {{ service.price|floatformat:0 }})
+                        </label>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted">
+                        <i class="fas fa-info-circle"></i> 暫無可用服務
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 快速操作 -->
+        <div class="row mt-3">
+            <div class="col-6">
+                <a href="{% url 'liff_booking' company.code %}" class="btn btn-primary w-100">
+                    <i class="fas fa-calendar-plus"></i> 立即預約
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="{% url 'liff_appointments' company.code %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-list-alt"></i> 我的預約
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 檢查用戶身份
+function checkUserIdentity() {
+    console.log('🔍 檢查用戶身份...');
+    console.log('🔍 當前 URL:', window.location.href);
+    console.log('🔍 當前路徑:', window.location.pathname);
+    console.log('🔍 URL 參數:', window.location.search);
+    
+    const lineUserId = getLineUserId();
+    console.log('🔍 獲取的 line_user_id:', lineUserId);
+    
+    if (!lineUserId) {
+        console.log('❌ 沒有找到 line_user_id，跳轉到登入頁面');
+        
+        // 獲取當前 URL 的 company_code
+        const pathParts = window.location.pathname.split('/');
+        const companyCodeIndex = pathParts.indexOf('liff') + 1;
+        const companyCode = pathParts[companyCodeIndex];
+        
+        if (companyCode) {
+            const loginUrl = '/liff/' + companyCode + '/login/?action=profile';
+            console.log('🔄 跳轉到登入頁面:', loginUrl);
+            
+            // 使用 setTimeout 確保頁面完全載入後再跳轉
+            setTimeout(function() {
+                window.location.href = loginUrl;
+            }, 100);
+        } else {
+            console.error('❌ 無法獲取 company_code');
+        }
+    } else {
+        console.log('✅ 用戶身份驗證通過');
+    }
+}
+
+// 獲取 LINE 用戶 ID
+function getLineUserId() {
+    console.log('🔍 開始獲取 LINE 用戶 ID...');
+    
+    // 嘗試從 localStorage 獲取
+    const localStorageUserId = localStorage.getItem('line_user_id');
+    console.log('🔍 localStorage 檢查:', {
+        'line_user_id': localStorageUserId
+    });
+    
+    if (localStorageUserId) {
+        console.log('✅ 從 localStorage 獲取 LINE 用戶 ID:', localStorageUserId);
+        return localStorageUserId;
+    }
+    
+    // 嘗試從 sessionStorage 獲取
+    const sessionStorageUserId = sessionStorage.getItem('line_user_id');
+    console.log('🔍 sessionStorage 檢查:', {
+        'line_user_id': sessionStorageUserId
+    });
+    
+    if (sessionStorageUserId) {
+        console.log('✅ 從 sessionStorage 獲取 LINE 用戶 ID:', sessionStorageUserId);
+        return sessionStorageUserId;
+    }
+    
+    // 嘗試從 URL 參數獲取
+    const urlParams = new URLSearchParams(window.location.search);
+    const lineUserId = urlParams.get('line_user_id');
+    console.log('🔍 URL 參數檢查:', {
+        '完整 URL': window.location.href,
+        '查詢參數': window.location.search,
+        'line_user_id': lineUserId
+    });
+    
+    if (lineUserId) {
+        console.log('✅ 從 URL 參數獲取 LINE 用戶 ID:', lineUserId);
+        return lineUserId;
+    }
+    
+    console.warn('⚠️ 無法獲取 LINE 用戶 ID');
+    return null;
+}
+
+// 載入用戶資料
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🚀 會員資料頁面初始化');
+    
+    // 保存 URL 參數中的 line_user_id 到 localStorage 和 sessionStorage
+    const urlParams = new URLSearchParams(window.location.search);
+    const lineUserId = urlParams.get('line_user_id');
+    const customerName = urlParams.get('customer_name');
+    
+    if (lineUserId) {
+        console.log('💾 保存 line_user_id 到本地儲存:', lineUserId);
+        localStorage.setItem('line_user_id', lineUserId);
+        sessionStorage.setItem('line_user_id', lineUserId);
+    }
+    
+    if (customerName) {
+        console.log('💾 保存 customer_name 到本地儲存:', customerName);
+        localStorage.setItem('line_display_name', customerName);
+        sessionStorage.setItem('line_display_name', customerName);
+    }
+    
+    checkUserIdentity();
+    loadUserProfile();
+});
+
+// 載入用戶個人資料
+async function loadUserProfile() {
+    try {
+        // 從 localStorage 載入暫存資料
+        const savedProfile = JSON.parse(localStorage.getItem('user_profile') || '{}');
+        
+        if (savedProfile.displayName) {
+            document.getElementById('display-name').value = savedProfile.displayName;
+        }
+        if (savedProfile.phone) {
+            document.getElementById('phone').value = savedProfile.phone;
+        }
+        if (savedProfile.email) {
+            document.getElementById('email').value = savedProfile.email;
+        }
+        if (savedProfile.birthday) {
+            document.getElementById('birthday').value = savedProfile.birthday;
+        }
+        if (savedProfile.preferredBranch) {
+            document.getElementById('preferred-branch').value = savedProfile.preferredBranch;
+        }
+        if (savedProfile.preferredStaff) {
+            document.getElementById('preferred-staff').value = savedProfile.preferredStaff;
+        }
+        if (savedProfile.preferredTime) {
+            document.getElementById('preferred-time').value = savedProfile.preferredTime;
+        }
+        
+        // 載入通知設定
+        if (savedProfile.notifications) {
+            document.getElementById('notify-appointment').checked = savedProfile.notifications.appointment !== false;
+            document.getElementById('notify-promotion').checked = savedProfile.notifications.promotion !== false;
+            document.getElementById('notify-birthday').checked = savedProfile.notifications.birthday === true;
+        }
+        
+        // 載入常用服務
+        if (savedProfile.preferredServices) {
+            savedProfile.preferredServices.forEach(serviceId => {
+                const checkbox = document.querySelector(`input[value="${serviceId}"]`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+        
+        console.log('✅ 用戶資料載入完成');
+        
+    } catch (error) {
+        console.error('載入用戶資料失敗:', error);
+    }
+}
+
+// 儲存個人資料
+document.getElementById('save-profile').addEventListener('click', function() {
+    const profileData = {
+        displayName: document.getElementById('display-name').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        birthday: document.getElementById('birthday').value,
+        preferredBranch: document.getElementById('preferred-branch').value,
+        preferredStaff: document.getElementById('preferred-staff').value,
+        preferredTime: document.getElementById('preferred-time').value,
+        notifications: {
+            appointment: document.getElementById('notify-appointment').checked,
+            promotion: document.getElementById('notify-promotion').checked,
+            birthday: document.getElementById('notify-birthday').checked
+        },
+        preferredServices: Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+            .map(cb => cb.value)
+            .filter(val => val && !isNaN(val))
+    };
+    
+    // 驗證必填欄位
+    if (!profileData.displayName.trim()) {
+        alert('請輸入顯示名稱');
+        document.getElementById('display-name').focus();
+        return;
+    }
+    
+    if (!profileData.phone.trim()) {
+        alert('請輸入手機號碼');
+        document.getElementById('phone').focus();
+        return;
+    }
+    
+    // 驗證手機號碼格式
+    const phoneRegex = /^09\d{8}$/;
+    if (!phoneRegex.test(profileData.phone.replace(/[-\s]/g, ''))) {
+        alert('請輸入正確的手機號碼格式 (09xxxxxxxx)');
+        document.getElementById('phone').focus();
+        return;
+    }
+    
+    // 儲存到 localStorage
+    localStorage.setItem('user_profile', JSON.stringify(profileData));
+    
+    // 同步到後台 API
+    syncProfileToServer(profileData);
+    
+    console.log('✅ 個人資料已儲存:', profileData);
+});
+
+// 同步資料到後台 API
+async function syncProfileToServer(profileData) {
+    try {
+        const lineUserId = getLineUserId();
+        if (!lineUserId) {
+            console.warn('⚠️ 無法獲取 LINE 用戶 ID，跳過後台同步');
+            showSuccessMessage();
+            return;
+        }
+        
+        console.log('🔄 開始同步資料到後台...');
+        
+        const response = await fetch('/api/customer/update/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                line_user_id: lineUserId,
+                name: profileData.displayName,
+                phone: profileData.phone,
+                email: profileData.email
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.success) {
+            console.log('✅ 後台同步成功:', result);
+            showSuccessMessage('後台同步成功！');
+        } else {
+            console.error('❌ 後台同步失敗:', result);
+            showSuccessMessage('本地儲存成功，但後台同步失敗');
+        }
+        
+    } catch (error) {
+        console.error('❌ 同步過程發生錯誤:', error);
+        showSuccessMessage('本地儲存成功，但後台同步失敗');
+    }
+}
+
+// 顯示成功訊息
+function showSuccessMessage(message = '資料儲存成功！') {
+    const button = document.getElementById('save-profile');
+    const originalText = button.innerHTML;
+    
+    // 更新按鈕狀態
+    button.innerHTML = '<i class="fas fa-check"></i> 儲存成功';
+    button.classList.remove('btn-primary');
+    button.classList.add('btn-success');
+    button.disabled = true;
+    
+    // 顯示成功提示
+    const successAlert = document.createElement('div');
+    successAlert.className = 'alert alert-success alert-dismissible fade show mt-3';
+    successAlert.innerHTML = `
+        <h6><i class="fas fa-check-circle"></i> ${message}</h6>
+        <p class="mb-1">您的個人資料已更新，系統會記住您的偏好設定。</p>
+        <small class="text-muted">下次預約時會自動套用您的偏好設定</small>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.querySelector('.card').insertAdjacentElement('beforebegin', successAlert);
+    
+    // 3秒後恢復按鈕狀態
+    setTimeout(() => {
+        button.innerHTML = originalText;
+        button.classList.remove('btn-success');
+        button.classList.add('btn-primary');
+        button.disabled = false;
+    }, 3000);
+}
+
+// 手機號碼格式化
+document.getElementById('phone').addEventListener('input', function() {
+    let value = this.value.replace(/\D/g, ''); // 只保留數字
+    
+    if (value.length > 10) {
+        value = value.substring(0, 10);
+    }
+    
+    // 格式化為 09xx-xxx-xxx
+    if (value.length >= 4) {
+        value = value.substring(0, 4) + '-' + value.substring(4);
+    }
+    if (value.length >= 8) {
+        value = value.substring(0, 8) + '-' + value.substring(8);
+    }
+    
+    this.value = value;
+});
+
+// 會員統計資料現在由後端直接提供，不需要 JavaScript 載入
+</script>
+{% endblock %}

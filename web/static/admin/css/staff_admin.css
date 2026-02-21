@@ -1,0 +1,206 @@
+/**
+ * 員工管理界面樣式
+ */
+
+/* 工作日卡片樣式 */
+.working-days-container {
+    margin: 10px 0;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+}
+
+.working-days-container h4 {
+    margin: 0 0 15px 0;
+    color: #333;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.days-time-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.day-time-card {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 15px;
+    transition: all 0.3s ease;
+}
+
+.day-time-card:hover {
+    border-color: #007cba;
+    box-shadow: 0 2px 4px rgba(0, 124, 186, 0.1);
+}
+
+.day-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.day-checkbox {
+    margin-right: 8px;
+    transform: scale(1.2);
+}
+
+.day-label {
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    margin: 0;
+}
+
+.day-time-card:has(.day-checkbox:checked) {
+    border-color: #007cba;
+    background-color: #f8f9ff;
+}
+
+.day-time-card:has(.day-checkbox:checked) .day-label {
+    color: #007cba;
+}
+
+.time-inputs {
+    margin-top: 10px;
+}
+
+.time-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+
+.time-row label {
+    min-width: 40px;
+    font-size: 12px;
+    color: #666;
+}
+
+.time-row input[type="time"] {
+    flex: 1;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.quick-actions {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.quick-actions .btn {
+    font-size: 12px;
+    padding: 6px 12px;
+}
+
+/* 休息時間樣式 */
+.breaks-container {
+    margin: 10px 0;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+}
+
+.breaks-container h4 {
+    margin: 0 0 15px 0;
+    color: #333;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.break-time-item {
+    margin-bottom: 10px;
+    padding: 10px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+}
+
+.break-time-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.break-time-row label {
+    min-width: 80px;
+    font-weight: bold;
+    color: #333;
+}
+
+.break-time-row input[type="time"] {
+    padding: 5px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.break-time-row span {
+    color: #666;
+    font-weight: bold;
+}
+
+.break-time-row .btn {
+    margin-left: auto;
+}
+
+/* 響應式設計 */
+@media (max-width: 768px) {
+    .days-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .break-time-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .break-time-row .btn {
+        margin-left: 0;
+        margin-top: 10px;
+    }
+}
+
+/* 表單改進 */
+.field-company, .field-branch {
+    margin-bottom: 15px;
+}
+
+.field-company select, .field-branch select {
+    width: 100%;
+    max-width: 300px;
+}
+
+/* 幫助文字樣式 */
+.help {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+}
+
+/* 欄位組樣式 */
+.fieldset {
+    margin-bottom: 20px;
+}
+
+.fieldset h2 {
+    background-color: #007cba;
+    color: white;
+    padding: 8px 12px;
+    margin: 0 0 15px 0;
+    border-radius: 4px;
+    font-size: 14px;
+}

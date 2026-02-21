@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ branch.name }} - LINE Bot用戶{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-users"></i> {{ branch.name }} - LINE Bot用戶
+                    </h3>
+                    <div class="card-tools">
+                        <a href="{% url 'line_bot_dashboard' company_code %}" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> 返回
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if users %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>顯示名稱</th>
+                                    <th>LINE用戶ID</th>
+                                    <th>關聯客戶</th>
+                                    <th>狀態</th>
+                                    <th>加入時間</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td>{{ user.display_name }}</td>
+                                    <td><code>{{ user.line_user_id }}</code></td>
+                                    <td>
+                                        {% if user.customer %}
+                                        <a href="{% url 'admin_customers' company_code %}">{{ user.customer.name }}</a>
+                                        {% else %}
+                                        <span class="text-muted">未關聯</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="badge badge-{% if user.is_active %}success{% else %}secondary{% endif %}">
+                                            {% if user.is_active %}活躍{% else %}停用{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ user.created_at|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle"></i> 目前沒有LINE Bot用戶
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if rule %}編輯{% else %}新增{% endif %}自動回覆規則 - {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1">
+                        <li class="breadcrumb-item"><a href="{% url 'line_bot_dashboard' company_code %}">LINE Bot
+                                管理</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'auto_reply_list' company.code %}">自動回覆</a></li>
+                        <li class="breadcrumb-item active">{% if rule %}編輯規則{% else %}新增規則{% endif %}</li>
+                    </ol>
+                </nav>
+                <h2 class="h3 mb-0 text-gray-800">
+                    <i class="fas {% if rule %}fa-edit{% else %}fa-plus-circle{% endif %} text-primary me-2"></i>
+                    {% if rule %}編輯規則: {{ rule.name }}{% else %}建立新回覆規則{% endif %}
+                </h2>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="card-body p-4 p-md-5">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <!-- 基礎設定 -->
+                        <div class="section-title mb-4">
+                            <span class="badge bg-primary-soft text-primary rounded-pill px-3 mb-2">Step 1</span>
+                            <h5 class="fw-bold">基礎設定</h5>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">規則名稱</label>
+                            {{ form.name }}
+                            <div class="form-text">內部管理的名稱，例如「預約成功通知」</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-4">
+                                <label class="form-label fw-bold">觸發類型</label>
+                                {{ form.trigger_type }}
+                            </div>
+                            <div class="col-md-8 mb-4">
+                                <label class="form-label fw-bold">觸發關鍵字/內容</label>
+                                {{ form.trigger_content }}
+                                <div class="form-text">用戶輸入什麼文字時觸發？（預設回覆請填任意字或「default」）</div>
+                            </div>
+                        </div>
+
+                        <!-- 回覆內容 -->
+                        <div class="section-title mb-4 mt-2">
+                            <span class="badge bg-success-soft text-success rounded-pill px-3 mb-2">Step 2</span>
+                            <h5 class="fw-bold">回覆內容</h5>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">回覆類型</label>
+                            {{ form.reply_type }}
+                        </div>
+
+                        <div id="reply-content-wrapper" class="mb-4">
+                            <label class="form-label fw-bold">回覆文字內容</label>
+                            {{ form.reply_content }}
+                            <div class="form-text">若是 Flex 或 Carousel 訊息，請在下方填入 JSON 格式預選內容（進階）。</div>
+                        </div>
+
+                        <div id="reply-image-wrapper" class="mb-4">
+                            <label class="form-label fw-bold">回覆圖片</label>
+                            {% if rule.reply_image %}
+                            <div class="mb-2">
+                                <img src="{{ rule.reply_image.url }}" class="img-thumbnail" style="max-height: 200px">
+                            </div>
+                            {% endif %}
+                            {{ form.reply_image }}
+                            <div class="form-text">建議尺寸：1024x1024 px</div>
+                        </div>
+
+                        <!-- 狀態與優先級 -->
+                        <div class="section-title mb-4 mt-2">
+                            <span class="badge bg-info-soft text-info rounded-pill px-3 mb-2">Step 3</span>
+                            <h5 class="fw-bold">其它設定</h5>
+                        </div>
+
+                        <div class="row align-items-center">
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">優先級</label>
+                                {{ form.priority }}
+                                <div class="form-text">數字越大越優先被匹配</div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="form-check form-switch pt-2">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label fw-bold"
+                                        for="{{ form.is_active.id_for_label }}">立即啟用</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill shadow-sm">
+                                <i class="fas fa-save me-1"></i>儲存規則
+                            </button>
+                            <a href="{% url 'auto_reply_list' company.code %}"
+                                class="btn btn-link link-secondary text-decoration-none py-2">
+                                取消返回
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-primary-soft {
+        background-color: rgba(13, 110, 253, 0.1) !important;
+    }
+
+    .bg-success-soft {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+
+    .bg-info-soft {
+        background-color: rgba(13, 202, 240, 0.1) !important;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.1);
+    }
+
+    .rounded-4 {
+        border-radius: 1rem !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const replyTypeSelect = document.getElementById('{{ form.reply_type.id_for_label }}');
+        const contentWrapper = document.getElementById('reply-content-wrapper');
+        const imageWrapper = document.getElementById('reply-image-wrapper');
+
+        function updateFormFields() {
+            const type = replyTypeSelect.value;
+            if (type === 'image') {
+                imageWrapper.style.display = 'block';
+                contentWrapper.style.display = 'none';
+            } else if (type === 'text') {
+                imageWrapper.style.display = 'none';
+                contentWrapper.style.display = 'block';
+            } else {
+                imageWrapper.style.display = 'block';
+                contentWrapper.style.display = 'block';
+            }
+        }
+
+        replyTypeSelect.addEventListener('change', updateFormFields);
+        updateFormFields();
+    });
+</script>
+{% endblock %}
